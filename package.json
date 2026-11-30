@@ -12,11 +12,11 @@
   "type": "module",
   "devDependencies": {
     "@nomicfoundation/hardhat-ignition-ethers": "3.1.6",
-    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "3.0.7",
-    "@nomicfoundation/hardhat-verify": "3.1.0",
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "4.0.0",
+    "@nomicfoundation/hardhat-verify": "3.1.5",
     "@types/mocha": "10.0.10",
-    "hardhat": "3.17.0",
-    "typescript": "5.9.3"
+    "hardhat": "3.23.0",
+    "typescript": "7.0.2"
   },
   "dependencies": {
     "@chainlink/contracts-ccip": "2.0.0",
