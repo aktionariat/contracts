@@ -8,7 +8,7 @@ Every contract is created with CREATE3 ([Create3.sol](../contracts/factories/lib
 
 Chainlink's pools and the lockbox record `msg.sender` as their owner in the constructor. Under CREATE3 that would be the throwaway proxy, so they are created with CREATE2 ([Create2.sol](../contracts/factories/lib/Create2.sol)) directly by the factory, which then owns them. Their addresses depend on the init code and are therefore chain-specific; `predictCompany` and `predictBridgedPool(ticker)` compute them from the stores and Chainlink settings in place. The pool salt carries the pool store's version, the lockbox is permanent.
 
-The factory itself is deployed through the public deterministic deployment proxy (`0x4e59b44847b379578588920ca78fbf26c0b4956c`) with a fixed salt and the deployer address as its only constructor argument, so it sits on the same address on every chain. A wrapper deployed on the home chain and its bridged twin deployed on another chain therefore share one address.
+The factory itself is deployed through [CreateX](https://github.com/pcaversaccio/createx) (`0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed`, Hardhat Ignition's `create2` strategy) with a fixed salt that starts with the deployer address, so only the deployer can use it, and with the deployer address as its only constructor argument, so it sits on the same address on every chain. A wrapper deployed on the home chain and its bridged twin deployed on another chain therefore share one address.
 
 A ticker can be used once per chain. A failed or misconfigured deployment is redone under a new ticker on every chain, so the addresses stay aligned.
 
