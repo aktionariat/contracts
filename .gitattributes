@@ -1,0 +1,2 @@
+# Solidity sources are compiled into the bytecode with their line endings (metadata hash), so they are LF on every machine.
+*.sol text eol=lf
