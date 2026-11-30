@@ -40,7 +40,7 @@ contract AktionariatFactory is Ownable {
     uint8 public constant VERSION = 1;
     uint256 public constant HOME_CHAIN_ID = 1;
 
-    // Base token salt = keccak(ticker); the others append a suffix. The wrapper suffix is shared with the bridged
+    // Base token salt = keccak(ticker, deploymentId); the others append a suffix. The wrapper suffix is shared with the bridged
     // token. DirectInvestment, market and pool also append the version their store reports, so an upgrade gets
     // a new address while a redeployment of the same version is refused. The lockbox is permanent.
     bytes32 public constant SALT_SUFFIX_SHA = keccak256("SHA");
@@ -50,7 +50,8 @@ contract AktionariatFactory is Ownable {
     bytes32 public constant SALT_SUFFIX_LOCK_BOX = keccak256("LockBox");
 
     struct CompanyParams {
-        string ticker;       // base token symbol, also the salt of every contract of this company
+        string ticker;       // base token symbol
+        uint256 deploymentId; // 0, or the next number to deploy a ticker again; with the ticker the salt of every contract of this company
         string name;
         string terms;
         string wrapperTerms;
@@ -132,38 +133,39 @@ contract AktionariatFactory is Ownable {
 
     function deployCompanyWithDirectInvestment(CompanyParams calldata p, DirectInvestmentParams calldata d) external onlyOwner returns (Company memory c) {
         c = _deployTokens(p);
-        c.directInvestment = _deployDirectInvestment(p.ticker, c.wrapper, p.owner, d, p.restricted);
+        c.directInvestment = _deployDirectInvestment(p.ticker, p.deploymentId, c.wrapper, p.owner, d, p.restricted);
         _handOver(c, p.owner);
     }
 
     function deployCompanyWithDirectInvestmentAndSecondaryMarket(CompanyParams calldata p, DirectInvestmentParams calldata d) external onlyOwner returns (Company memory c) {
         c = _deployTokens(p);
-        c.directInvestment = _deployDirectInvestment(p.ticker, c.wrapper, p.owner, d, p.restricted);
-        c.market = _deploySecondaryMarket(p.ticker, c.wrapper, p.owner, p.restricted);
+        c.directInvestment = _deployDirectInvestment(p.ticker, p.deploymentId, c.wrapper, p.owner, d, p.restricted);
+        c.market = _deploySecondaryMarket(p.ticker, p.deploymentId, c.wrapper, p.owner, p.restricted);
         _handOver(c, p.owner);
     }
 
     // Later additions or upgrades of an existing company. The factory no longer owns the wrapper, so under a
     // restricted regime the issuer types the new contract ALLOWED afterwards.
 
-    function addDirectInvestment(string calldata ticker, DirectInvestmentParams calldata d) external onlyOwner returns (address) {
-        address wrapper = _wrapperAddress(ticker);
-        return _deployDirectInvestment(ticker, wrapper, Ownable(wrapper).owner(), d, false);
+    function addDirectInvestment(string calldata ticker, uint256 deploymentId, DirectInvestmentParams calldata d) external onlyOwner returns (address) {
+        address wrapper = _wrapperAddress(ticker, deploymentId);
+        return _deployDirectInvestment(ticker, deploymentId, wrapper, Ownable(wrapper).owner(), d, false);
     }
 
-    function addSecondaryMarket(string calldata ticker) external onlyOwner returns (address) {
-        address wrapper = _wrapperAddress(ticker);
-        return _deploySecondaryMarket(ticker, wrapper, Ownable(wrapper).owner(), false);
+    function addSecondaryMarket(string calldata ticker, uint256 deploymentId) external onlyOwner returns (address) {
+        address wrapper = _wrapperAddress(ticker, deploymentId);
+        return _deploySecondaryMarket(ticker, deploymentId, wrapper, Ownable(wrapper).owner(), false);
     }
 
     // Deployment, other chains: the bridged wrapper lands on the home-chain wrapper's address, with its burn-mint
     // pool pointed at the home chain. Called only when the issuer enables the chain.
+    // ticker and deploymentId identify the company; symbol and name are the bridged token's own, the wrapper's current ones.
 
-    function deployBridgedToken(string calldata ticker, string calldata symbol, string calldata name, string calldata terms, bool restricted, address owner_, RemoteChain calldata home) external onlyOwner returns (address token, address pool) {
+    function deployBridgedToken(string calldata ticker, uint256 deploymentId, string calldata symbol, string calldata name, string calldata terms, bool restricted, address owner_, RemoteChain calldata home) external onlyOwner returns (address token, address pool) {
         if (block.chainid == HOME_CHAIN_ID) revert HomeChain();
         if (owner_ == address(0)) revert OwnerRequired();
-        token = Create3.deploy(_salt(ticker, SALT_SUFFIX_SHA), _initCode(bridgedSharesUnderAgreementFactory, "bridgedSharesUnderAgreementFactory", abi.encode(symbol, name, terms, address(this))));
-        pool = Create2.deploy(_poolSalt(ticker, burnMintTokenPoolFactory), _burnMintPoolInitCode(token));
+        token = Create3.deploy(_salt(ticker, deploymentId, SALT_SUFFIX_SHA), _initCode(bridgedSharesUnderAgreementFactory, "bridgedSharesUnderAgreementFactory", abi.encode(symbol, name, terms, address(this))));
+        pool = Create2.deploy(_poolSalt(ticker, deploymentId, burnMintTokenPoolFactory), _burnMintPoolInitCode(token));
         BridgedSharesUnderAgreement(token).setPool(pool);
         _addRemoteChain(pool, token, home);
         _register(token, pool);
@@ -178,27 +180,27 @@ contract AktionariatFactory is Ownable {
 
     // Prediction, a function of the ticker and, where a store version is part of the salt, of the stores set
 
-    function predictCompany(string calldata ticker) external view returns (Company memory c) {
-        c.base = Create3.predict(_salt(ticker));
-        c.wrapper = _wrapperAddress(ticker);
-        c.lockBox = Create2.predict(_salt(ticker, SALT_SUFFIX_LOCK_BOX), _lockBoxInitCode(c.wrapper));
+    function predictCompany(string calldata ticker, uint256 deploymentId) external view returns (Company memory c) {
+        c.base = Create3.predict(_salt(ticker, deploymentId));
+        c.wrapper = _wrapperAddress(ticker, deploymentId);
+        c.lockBox = Create2.predict(_salt(ticker, deploymentId, SALT_SUFFIX_LOCK_BOX), _lockBoxInitCode(c.wrapper));
         if (address(lockReleaseTokenPoolFactory) != address(0)) {
-            c.pool = Create2.predict(_poolSalt(ticker, lockReleaseTokenPoolFactory), _lockReleasePoolInitCode(c.wrapper, c.lockBox));
+            c.pool = Create2.predict(_poolSalt(ticker, deploymentId, lockReleaseTokenPoolFactory), _lockReleasePoolInitCode(c.wrapper, c.lockBox));
         }
-        c.directInvestment = predictDirectInvestment(ticker, _version(directInvestmentFactory));
-        c.market = predictSecondaryMarket(ticker, _version(secondaryMarketFactory));
+        c.directInvestment = predictDirectInvestment(ticker, deploymentId, _version(directInvestmentFactory));
+        c.market = predictSecondaryMarket(ticker, deploymentId, _version(secondaryMarketFactory));
     }
 
-    function predictDirectInvestment(string calldata ticker, uint256 version) public view returns (address) {
-        return Create3.predict(_salt(ticker, SALT_SUFFIX_DIRECT_INVESTMENT, version));
+    function predictDirectInvestment(string calldata ticker, uint256 deploymentId, uint256 version) public view returns (address) {
+        return Create3.predict(_salt(ticker, deploymentId, SALT_SUFFIX_DIRECT_INVESTMENT, version));
     }
 
-    function predictSecondaryMarket(string calldata ticker, uint256 version) public view returns (address) {
-        return Create3.predict(_salt(ticker, SALT_SUFFIX_SECONDARY_MARKET, version));
+    function predictSecondaryMarket(string calldata ticker, uint256 deploymentId, uint256 version) public view returns (address) {
+        return Create3.predict(_salt(ticker, deploymentId, SALT_SUFFIX_SECONDARY_MARKET, version));
     }
 
-    function predictBridgedPool(string calldata ticker) external view returns (address) {
-        return Create2.predict(_poolSalt(ticker, burnMintTokenPoolFactory), _burnMintPoolInitCode(_wrapperAddress(ticker)));
+    function predictBridgedPool(string calldata ticker, uint256 deploymentId) external view returns (address) {
+        return Create2.predict(_poolSalt(ticker, deploymentId, burnMintTokenPoolFactory), _burnMintPoolInitCode(_wrapperAddress(ticker, deploymentId)));
     }
 
     // CCIP administration: the factory stays the registered administrator of every token it deploys.
@@ -244,10 +246,10 @@ contract AktionariatFactory is Ownable {
     function _deployTokens(CompanyParams calldata p) private returns (Company memory c) {
         if (block.chainid != HOME_CHAIN_ID) revert NotHomeChain();
         if (p.owner == address(0)) revert OwnerRequired();
-        c.base = Create3.deploy(_salt(p.ticker), _initCode(sharesFactory, "sharesFactory", abi.encode(p.ticker, p.name, p.terms, address(this))));
-        c.wrapper = Create3.deploy(_salt(p.ticker, SALT_SUFFIX_SHA), _initCode(sharesUnderAgreementFactory, "sharesUnderAgreementFactory", abi.encode(c.base, p.wrapperTerms, address(this))));
+        c.base = Create3.deploy(_salt(p.ticker, p.deploymentId), _initCode(sharesFactory, "sharesFactory", abi.encode(p.ticker, p.name, p.terms, address(this))));
+        c.wrapper = Create3.deploy(_salt(p.ticker, p.deploymentId, SALT_SUFFIX_SHA), _initCode(sharesUnderAgreementFactory, "sharesUnderAgreementFactory", abi.encode(c.base, p.wrapperTerms, address(this))));
         emit CompanyDeployed(p.ticker, p.owner, c.base, c.wrapper);
-        (c.pool, c.lockBox) = _deployHomeBridge(p.ticker, c.wrapper);
+        (c.pool, c.lockBox) = _deployHomeBridge(p.ticker, p.deploymentId, c.wrapper);
         if (p.restricted) {
             ERC20Allowlistable(c.base).setApplicable(true);
             ERC20Allowlistable(c.wrapper).setApplicable(true);
@@ -260,9 +262,9 @@ contract AktionariatFactory is Ownable {
 
     // Lockbox and lock-release pool for the wrapper, owned by the factory until the issuer accepts. No remote
     // chain is configured; the pool owner adds chains as the issuer enables them.
-    function _deployHomeBridge(string calldata ticker, address wrapper) private returns (address pool, address lockBox) {
-        lockBox = Create2.deploy(_salt(ticker, SALT_SUFFIX_LOCK_BOX), _lockBoxInitCode(wrapper));
-        pool = Create2.deploy(_poolSalt(ticker, lockReleaseTokenPoolFactory), _lockReleasePoolInitCode(wrapper, lockBox));
+    function _deployHomeBridge(string calldata ticker, uint256 deploymentId, address wrapper) private returns (address pool, address lockBox) {
+        lockBox = Create2.deploy(_salt(ticker, deploymentId, SALT_SUFFIX_LOCK_BOX), _lockBoxInitCode(wrapper));
+        pool = Create2.deploy(_poolSalt(ticker, deploymentId, lockReleaseTokenPoolFactory), _lockReleasePoolInitCode(wrapper, lockBox));
         address[] memory callers = new address[](1);
         callers[0] = pool;
         ERC20LockBox(lockBox).applyAuthorizedCallerUpdates(AuthorizedCallers.AuthorizedCallerArgs({addedCallers: callers, removedCallers: new address[](0)}));
@@ -270,14 +272,14 @@ contract AktionariatFactory is Ownable {
         emit BridgeDeployed(wrapper, pool, lockBox);
     }
 
-    function _deployDirectInvestment(string calldata ticker, address wrapper, address owner_, DirectInvestmentParams calldata d, bool restricted) private returns (address di) {
-        di = Create3.deploy(_salt(ticker, SALT_SUFFIX_DIRECT_INVESTMENT, _version(directInvestmentFactory)), _initCode(directInvestmentFactory, "directInvestmentFactory", abi.encode(wrapper, d.price, d.increment, currency, owner_, paymentHub)));
+    function _deployDirectInvestment(string calldata ticker, uint256 deploymentId, address wrapper, address owner_, DirectInvestmentParams calldata d, bool restricted) private returns (address di) {
+        di = Create3.deploy(_salt(ticker, deploymentId, SALT_SUFFIX_DIRECT_INVESTMENT, _version(directInvestmentFactory)), _initCode(directInvestmentFactory, "directInvestmentFactory", abi.encode(wrapper, d.price, d.increment, currency, owner_, paymentHub)));
         if (restricted) _allow(wrapper, di);
         emit DirectInvestmentDeployed(wrapper, di);
     }
 
-    function _deploySecondaryMarket(string calldata ticker, address wrapper, address owner_, bool restricted) private returns (address market) {
-        market = Create3.deploy(_salt(ticker, SALT_SUFFIX_SECONDARY_MARKET, _version(secondaryMarketFactory)), _initCode(secondaryMarketFactory, "secondaryMarketFactory", abi.encode(owner_, currency, wrapper, router)));
+    function _deploySecondaryMarket(string calldata ticker, uint256 deploymentId, address wrapper, address owner_, bool restricted) private returns (address market) {
+        market = Create3.deploy(_salt(ticker, deploymentId, SALT_SUFFIX_SECONDARY_MARKET, _version(secondaryMarketFactory)), _initCode(secondaryMarketFactory, "secondaryMarketFactory", abi.encode(owner_, currency, wrapper, router)));
         if (restricted) _allow(wrapper, market);
         emit SecondaryMarketDeployed(wrapper, market);
     }
@@ -338,23 +340,23 @@ contract AktionariatFactory is Ownable {
         return address(store) == address(0) ? 0 : store.version();
     }
 
-    function _wrapperAddress(string calldata ticker) private view returns (address) {
-        return Create3.predict(_salt(ticker, SALT_SUFFIX_SHA));
+    function _wrapperAddress(string calldata ticker, uint256 deploymentId) private view returns (address) {
+        return Create3.predict(_salt(ticker, deploymentId, SALT_SUFFIX_SHA));
     }
 
-    function _poolSalt(string calldata ticker, BytecodeStore store) private pure returns (bytes32) {
-        return _salt(ticker, SALT_SUFFIX_TOKEN_POOL, _version(store));
+    function _poolSalt(string calldata ticker, uint256 deploymentId, BytecodeStore store) private pure returns (bytes32) {
+        return _salt(ticker, deploymentId, SALT_SUFFIX_TOKEN_POOL, _version(store));
     }
 
-    function _salt(string calldata ticker) private pure returns (bytes32) {
-        return keccak256(bytes(ticker));
+    function _salt(string calldata ticker, uint256 deploymentId) private pure returns (bytes32) {
+        return keccak256(abi.encodePacked(ticker, deploymentId));
     }
 
-    function _salt(string calldata ticker, bytes32 suffix) private pure returns (bytes32) {
-        return keccak256(abi.encodePacked(ticker, suffix));
+    function _salt(string calldata ticker, uint256 deploymentId, bytes32 suffix) private pure returns (bytes32) {
+        return keccak256(abi.encodePacked(ticker, deploymentId, suffix));
     }
 
-    function _salt(string calldata ticker, bytes32 suffix, uint256 version) private pure returns (bytes32) {
-        return keccak256(abi.encodePacked(ticker, suffix, version));
+    function _salt(string calldata ticker, uint256 deploymentId, bytes32 suffix, uint256 version) private pure returns (bytes32) {
+        return keccak256(abi.encodePacked(ticker, deploymentId, suffix, version));
     }
 }

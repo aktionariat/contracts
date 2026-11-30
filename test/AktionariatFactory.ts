@@ -6,7 +6,7 @@ import { UNISWAP_QUOTER_V2, UNISWAP_UNIVERSAL_ROUTER, ZCHF_ADDRESS } from "./Fix
 import { CHAINLINK_MAINNET, CHAINLINK_POLYGON, LOCKBOX_ABI, MAINNET_SELECTOR, POOL_ABI, REGISTRY_ABI } from "./Chainlink.ts";
 
 // Tests for contracts/factories/*: AktionariatFactory deploys a company through CREATE3 from bytecode
-// stores, so every address is a function of the factory address and the ticker only. The factory itself is
+// stores, so every address is a function of the factory address, the ticker and the deployment id only. The factory itself is
 // deployed through the public deterministic deployment proxy, which puts it on the same address on the
 // polygon fork, where the bridged wrapper then lands on the home-chain wrapper's address. Chainlink's pools and
 // lockbox are deployed from stores against the real CCIP infrastructure of the forks.
@@ -19,6 +19,7 @@ const TYPE_FREE = 0n, TYPE_ALLOWED = 1n, TYPE_ADMIN = 4n;
 function companyParams(ticker: string, overrides: Partial<Record<string, any>> = {}) {
   return {
     ticker,
+    deploymentId: 0,
     name: `${ticker} Company Shares`,
     terms: `https://${ticker.toLowerCase()}.test/terms`,
     wrapperTerms: `https://${ticker.toLowerCase()}.test/agreement`,
@@ -84,7 +85,7 @@ describe("AktionariatFactory", function () {
 
   it("deploys base and wrapper on the predicted addresses, owned by the issuer", async () => {
     const p = companyParams("ABC");
-    const predicted = await factory.predictCompany("ABC");
+    const predicted = await factory.predictCompany("ABC", 0);
     await expect(factory.deployCompany(p)).to.emit(factory, "CompanyDeployed").withArgs("ABC", owner.address, predicted.base, predicted.wrapper);
     const base = await ethers.getContractAt("Shares", predicted.base);
     const wrapper = await ethers.getContractAt("SharesUnderAgreement", predicted.wrapper);
@@ -102,7 +103,7 @@ describe("AktionariatFactory", function () {
   });
 
   it("deploys lockbox and pool for the wrapper, registers the pool and offers ownership to the issuer", async () => {
-    const predicted = await factory.predictCompany("BRG");
+    const predicted = await factory.predictCompany("BRG", 0);
     await expect(factory.deployCompany(companyParams("BRG"))).to.emit(factory, "BridgeDeployed").withArgs(predicted.wrapper, predicted.pool, predicted.lockBox);
     const pool = new ethers.Contract(predicted.pool, POOL_ABI, owner);
     const lockBox = new ethers.Contract(predicted.lockBox, LOCKBOX_ABI, owner);
@@ -168,7 +169,7 @@ describe("AktionariatFactory", function () {
   });
 
   it("deploys DirectInvestment and SecondaryMarket against the wrapper with the factory settings", async () => {
-    const predicted = await factory.predictCompany("DIM");
+    const predicted = await factory.predictCompany("DIM", 0);
     const tx = factory.deployCompanyWithDirectInvestmentAndSecondaryMarket(companyParams("DIM"), DI);
     await expect(tx).to.emit(factory, "DirectInvestmentDeployed").withArgs(predicted.wrapper, predicted.directInvestment);
     await expect(tx).to.emit(factory, "SecondaryMarketDeployed").withArgs(predicted.wrapper, predicted.market);
@@ -187,40 +188,57 @@ describe("AktionariatFactory", function () {
   });
 
   it("deploys with DirectInvestment only", async () => {
-    const predicted = await factory.predictCompany("DIO");
+    const predicted = await factory.predictCompany("DIO", 0);
     await expect(factory.deployCompanyWithDirectInvestment(companyParams("DIO"), DI)).to.emit(factory, "DirectInvestmentDeployed").withArgs(predicted.wrapper, predicted.directInvestment);
     expect(await ethers.provider.getCode(predicted.market)).to.equal("0x");
   });
 
   it("adds a market to an existing company, owned by the current token owner; a DirectInvestment of the same version is refused", async () => {
-    const predicted = await factory.predictCompany("ADD");
+    const predicted = await factory.predictCompany("ADD", 0);
     await factory.deployCompanyWithDirectInvestment(companyParams("ADD", { restricted: true }), DI);
     const wrapper = await ethers.getContractAt("SharesUnderAgreement", predicted.wrapper);
     await wrapper.connect(owner).transferOwnership(signer1);
 
-    await expect(factory.addSecondaryMarket("ADD")).to.emit(factory, "SecondaryMarketDeployed").withArgs(predicted.wrapper, predicted.market);
+    await expect(factory.addSecondaryMarket("ADD", 0)).to.emit(factory, "SecondaryMarketDeployed").withArgs(predicted.wrapper, predicted.market);
     const market = await ethers.getContractAt("SecondaryMarket", predicted.market);
     expect(await market.owner()).to.equal(signer1.address);
     // the factory no longer owns the wrapper, so the issuer types the market
     expect(await wrapper.isAllowed(predicted.market)).to.equal(false);
 
     // the salt carries the store's version: same version collides, the next version lands on a new address
-    await expect(factory.addDirectInvestment("ADD", DI)).to.be.revertedWithCustomError(factory, "Create3_SaltAlreadyUsed");
+    await expect(factory.addDirectInvestment("ADD", 0, DI)).to.be.revertedWithCustomError(factory, "Create3_SaltAlreadyUsed");
     const version = await stores.DirectInvestmentFactory.version();
-    expect(await factory.predictDirectInvestment("ADD", version)).to.equal(predicted.directInvestment);
-    expect(await factory.predictDirectInvestment("ADD", version + 1n)).to.not.equal(predicted.directInvestment);
-    expect(await factory.predictSecondaryMarket("ADD", await stores.SecondaryMarketFactory.version())).to.equal(predicted.market);
+    expect(await factory.predictDirectInvestment("ADD", 0, version)).to.equal(predicted.directInvestment);
+    expect(await factory.predictDirectInvestment("ADD", 0, version + 1n)).to.not.equal(predicted.directInvestment);
+    expect(await factory.predictSecondaryMarket("ADD", 0, await stores.SecondaryMarketFactory.version())).to.equal(predicted.market);
   });
 
   it("adds a DirectInvestment to a company deployed without one", async () => {
-    const predicted = await factory.predictCompany("LATE");
+    const predicted = await factory.predictCompany("LATE", 0);
     await factory.deployCompany(companyParams("LATE"));
-    await expect(factory.addDirectInvestment("LATE", DI)).to.emit(factory, "DirectInvestmentDeployed").withArgs(predicted.wrapper, predicted.directInvestment);
+    await expect(factory.addDirectInvestment("LATE", 0, DI)).to.emit(factory, "DirectInvestmentDeployed").withArgs(predicted.wrapper, predicted.directInvestment);
     expect(await (await ethers.getContractAt("DirectInvestment", predicted.directInvestment)).owner()).to.equal(owner.address);
   });
 
   it("refuses to add to a company that does not exist", async () => {
-    await expect(factory.addSecondaryMarket("NONE")).to.revert(ethers);
+    await expect(factory.addSecondaryMarket("NONE", 0)).to.revert(ethers);
+  });
+
+  it("deploys a ticker again under the next deployment id", async () => {
+    await factory.deployCompany(companyParams("AGAIN"));
+    const first = await factory.predictCompany("AGAIN", 0);
+    const second = await factory.predictCompany("AGAIN", 1);
+    for (const key of ["base", "wrapper", "pool", "lockBox", "directInvestment", "market"]) {
+      expect(second[key]).to.not.equal(first[key]);
+    }
+    await expect(factory.deployCompany(companyParams("AGAIN", { deploymentId: 1 }))).to.emit(factory, "CompanyDeployed").withArgs("AGAIN", owner.address, second.base, second.wrapper);
+    const base = await ethers.getContractAt("Shares", second.base);
+    const wrapper = await ethers.getContractAt("SharesUnderAgreement", second.wrapper);
+    expect(await base.symbol()).to.equal("AGAIN");
+    expect(await wrapper.symbol()).to.equal("AGAINS");
+    // later additions address the deployment by ticker and id
+    await expect(factory.addSecondaryMarket("AGAIN", 1)).to.emit(factory, "SecondaryMarketDeployed").withArgs(second.wrapper, second.market);
+    expect(await ethers.provider.getCode(first.market)).to.equal("0x");
   });
 
   it("rejects a reused ticker, a zero owner, a stranger, and an unset store", async () => {
@@ -253,7 +271,7 @@ describe("AktionariatFactory", function () {
   });
 
   it("refuses the bridged token on the home chain", async () => {
-    await expect(factory.deployBridgedToken("ABC", "ABCS", "ABC Company Shares SHA", "https://abc.test/agreement", false, owner, { chainSelector: MAINNET_SELECTOR, pool: signer1.address })).to.be.revertedWithCustomError(factory, "HomeChain");
+    await expect(factory.deployBridgedToken("ABC", 0, "ABCS", "ABC Company Shares SHA", "https://abc.test/agreement", false, owner, { chainSelector: MAINNET_SELECTOR, pool: signer1.address })).to.be.revertedWithCustomError(factory, "HomeChain");
   });
 });
 
@@ -283,9 +301,9 @@ describe("AktionariatFactory on another chain (polygon fork)", function () {
     await l2Factory.setBridgedSharesUnderAgreementFactory(await deployStore(l2Ethers, "BridgedSharesUnderAgreementFactory"));
     await l2Factory.setBurnMintTokenPoolFactory(await deployStore(l2Ethers, "BurnMintTokenPoolFactory"));
     await l2Factory.setChainlink(CHAINLINK_POLYGON);
-    const home = await homeFactory.predictCompany("ABC"); // the home pool address is known before either side exists
-    const predictedPool = await l2Factory.predictBridgedPool("ABC");
-    const tx = l2Factory.deployBridgedToken("ABC", "ABCS", "ABC Company Shares SHA", "https://abc.test/agreement", true, owner.address, { chainSelector: MAINNET_SELECTOR, pool: home.pool });
+    const home = await homeFactory.predictCompany("ABC", 0); // the home pool address is known before either side exists
+    const predictedPool = await l2Factory.predictBridgedPool("ABC", 0);
+    const tx = l2Factory.deployBridgedToken("ABC", 0, "ABCS", "ABC Company Shares SHA", "https://abc.test/agreement", true, owner.address, { chainSelector: MAINNET_SELECTOR, pool: home.pool });
     await expect(tx).to.emit(l2Factory, "BridgedTokenDeployed").withArgs("ABC", owner.address, home.wrapper, predictedPool);
     const token = await l2Ethers.getContractAt("BridgedSharesUnderAgreement", home.wrapper);
     expect(await token.symbol()).to.equal("ABCS");
