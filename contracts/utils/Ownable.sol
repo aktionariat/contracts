@@ -8,7 +8,7 @@
 // - Made leaner
 // - No renounceOwnership and no zero address check: ownership is renounced with transferOwnership(address(0))
 
-pragma solidity 0.8.37;
+pragma solidity 0.8.39;
 
 /**
  * @dev Contract module which provides a basic access control mechanism, where

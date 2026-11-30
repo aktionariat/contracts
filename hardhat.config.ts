@@ -4,6 +4,17 @@ import hardhatToolboxMochaEthers from "@nomicfoundation/hardhat-toolbox-mocha-et
 import hardhatVerify from "@nomicfoundation/hardhat-verify";
 import KEYS from "./KEYS.ts";
 
+const compiler = {
+    version: "0.8.39",
+    settings: {
+        optimizer: {
+            enabled: true,
+            runs: 200
+        },
+        evmVersion: `osaka`,
+    }
+};
+
 const config: HardhatUserConfig = {
     plugins: [
         HardhatIgnitionEthersPlugin,
@@ -12,15 +23,12 @@ const config: HardhatUserConfig = {
     ],
 
     solidity: {
-        version: "0.8.37",
-        settings: {
-            optimizer: {
-                enabled: true,
-                runs: 200
-            },
-            evmVersion: `prague`,
+        // `ignition deploy` builds with the production profile, everything else with default. Both get the same compiler.
+        profiles: {
+            default: compiler,
+            production: compiler
         }
-    },    
+    },
     networks: {
         // Real Networks
         mainnet: {

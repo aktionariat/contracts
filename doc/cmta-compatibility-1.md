@@ -10,7 +10,7 @@
 ## CMTAT Function Equivalency Table
 
 ### Metadata
-- Implementation language: Solidity (`0.8.37`)
+- Implementation language: Solidity (`0.8.39`)
 - Version: `Shares` v6 (`VERSION = 6`)
 
 ### Mandatory Attributes

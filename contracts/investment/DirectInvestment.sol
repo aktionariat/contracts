@@ -2,7 +2,7 @@
 // Copyright (c) 2020-2026 Aktionariat AG (aktionariat.com)
 // Licensed under the Aktionariat License, see LICENSE-AKTIONARIAT
 
-pragma solidity 0.8.37;
+pragma solidity 0.8.39;
 
 import "./IDirectInvestment.sol";
 import "../utils/Ownable.sol";

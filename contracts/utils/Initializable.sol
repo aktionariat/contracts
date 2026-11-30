@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // Copyright (c) 2020-2026 Aktionariat AG (aktionariat.com)
 
-pragma solidity 0.8.37;
+pragma solidity 0.8.39;
 
 /**
  * Minimal one-shot initializer guard, own code. Clones (EIP-1167) do not run a constructor, so their

@@ -49,7 +49,7 @@ An implementation MAY satisfy the CMTAT standard while still failing to meet the
 ## CMTAT Function Equivalency Table
 
 ### Metadata
-- Implementation language: Solidity (`0.8.37`)
+- Implementation language: Solidity (`0.8.39`)
 - Implementation version: `Shares` v6 (`VERSION = 6`) is the primary subject of this assessment. Where the shareholder-agreement variant `SharesUnderAgreement` v6 (`VERSION = 6`) differs, this is noted inline. Both share the same base contracts (`ERC20Flaggable`, `ERC20Named`, `ERC20Allowlistable`, `Recoverable`, `Ownable`, `DeterrenceFee`).
 
 ### Token Attributes
