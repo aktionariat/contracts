@@ -9,6 +9,11 @@ const KEYS_TEMPLATE = {
         robinhood: "amount marine slide ugly weather pet couch muscle brain energy rare obscure",
     },
 
+    // Chainlink token administrator of the factory-deployed tokens. Its own seed, used for nothing else.
+    chainlinkAdmin: {
+        mnemonic: "amount marine slide ugly weather pet couch muscle brain energy rare obscure"
+    },
+
     // Etherscan Keys by Network
     etherscan: {
         mainnet: "0x9186004a8121c27c9bdd465eab487e32bb8b9d0f3906305561e3ee086460d338",

@@ -48,6 +48,8 @@ export const LOCKBOX_ABI = [
 export const REGISTRY_ABI = [
   "function getPool(address) view returns (address)",
   "function getTokenConfig(address) view returns (tuple(address administrator, address pendingAdministrator, address tokenPool))",
+  "function acceptAdminRole(address)",
+  "function setPool(address, address)",
 ];
 
 export const ROUTER_ABI = [

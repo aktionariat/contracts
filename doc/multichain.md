@@ -16,7 +16,7 @@ The lockbox and the home pool are deployed with every company. Nothing exists on
 
 ## Ownership
 
-The issuer's [multisig](multisig.md) has the same address on every chain and owns the token, the pool and the lockbox there. It accepts the ownership of each pool and of the lockbox with `acceptOwnership()`, and adds a new chain to the home pool with `applyChainUpdates`. The factory remains the CCIP administrator, which only records which pool belongs to the token.
+The issuer's [multisig](multisig.md) has the same address on every chain and owns the token, the pool and the lockbox there. It accepts the ownership of each pool and of the lockbox with `acceptOwnership()`, and adds a new chain to the home pool with `applyChainUpdates`. The CCIP administrator role, which only records which pool belongs to the token, is offered to Aktionariat's Chainlink administrator address at deployment (see [factories.md](factories.md)).
 
 ## Bridging
 

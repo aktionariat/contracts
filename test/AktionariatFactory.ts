@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import { Contract } from "ethers";
 import hre from "hardhat";
-import { connection, deployer, ethers, owner, signer1 } from "./TestBase.ts";
+import { connection, deployer, ethers, owner, signer1, signer2 } from "./TestBase.ts";
 import { UNISWAP_QUOTER_V2, UNISWAP_UNIVERSAL_ROUTER, ZCHF_ADDRESS } from "./Fixtures.ts";
 import { CHAINLINK_MAINNET, CHAINLINK_POLYGON, LOCKBOX_ABI, MAINNET_SELECTOR, POOL_ABI, REGISTRY_ABI } from "./Chainlink.ts";
 
@@ -29,6 +29,23 @@ function companyParams(ticker: string, overrides: Partial<Record<string, any>> =
   };
 }
 const DI = { price: ethers.parseUnits("10", 18), increment: ethers.parseUnits("0.01", 18) };
+const CHAINLINK_ADMINISTRATOR = signer2;
+
+// The bridged twin of the company the home factory knows as ticker and deploymentId.
+function bridgedParams(ticker: string, deploymentId: number, home: any, overrides: Partial<Record<string, any>> = {}) {
+  return {
+    ticker,
+    deploymentId,
+    symbol: `${ticker}S`,
+    name: `${ticker} Company Shares SHA`,
+    terms: `https://${ticker.toLowerCase()}.test/agreement`,
+    restricted: true,
+    owner: owner.address,
+    home: { chainSelector: MAINNET_SELECTOR, pool: home.pool },
+    expected: home.wrapper,
+    ...overrides,
+  };
+}
 
 // Deploys the factory through the deterministic proxy so its address only depends on the salt and the deployer argument.
 async function deployFactoryViaProxy(eth: any, signer: any): Promise<Contract> {
@@ -64,7 +81,7 @@ describe("AktionariatFactory", function () {
     await f.setDirectInvestmentFactory(s.DirectInvestmentFactory);
     await f.setSecondaryMarketFactory(s.SecondaryMarketFactory);
     await f.setLockReleaseTokenPoolFactory(s.LockReleaseTokenPoolFactory);
-    await f.setChainlink(CHAINLINK_MAINNET);
+    await f.setChainlink({ ...CHAINLINK_MAINNET, administrator: CHAINLINK_ADMINISTRATOR.address });
     const PaymentHub = await ethers.getContractFactory("contracts/investment/PaymentHub.sol:PaymentHub");
     const hub = await PaymentHub.deploy(owner, UNISWAP_QUOTER_V2, UNISWAP_UNIVERSAL_ROUTER);
     await hub.waitForDeployment();
@@ -86,7 +103,7 @@ describe("AktionariatFactory", function () {
   it("deploys base and wrapper on the predicted addresses, owned by the issuer", async () => {
     const p = companyParams("ABC");
     const predicted = await factory.predictCompany("ABC", 0);
-    await expect(factory.deployCompany(p)).to.emit(factory, "CompanyDeployed").withArgs("ABC", owner.address, predicted.base, predicted.wrapper);
+    await expect(factory.deployCompany(p)).to.emit(factory, "CompanyDeployed").withArgs("ABC", 0, owner.address, predicted.base, predicted.wrapper);
     const base = await ethers.getContractAt("Shares", predicted.base);
     const wrapper = await ethers.getContractAt("SharesUnderAgreement", predicted.wrapper);
     expect(await base.symbol()).to.equal("ABC");
@@ -128,12 +145,22 @@ describe("AktionariatFactory", function () {
     expect(await pool.getRemotePools(MAINNET_SELECTOR)).to.deep.equal([]);
   });
 
-  it("lets the factory remap the pool in the registry", async () => {
+  it("offers the CCIP administrator role to the Chainlink administrator, who alone can remap the pool", async () => {
     const c = await factory.deployCompany.staticCall(companyParams("MAP"));
     await factory.deployCompany(companyParams("MAP"));
-    const registry = new ethers.Contract(CHAINLINK_MAINNET.tokenAdminRegistry, REGISTRY_ABI, ethers.provider);
-    await expect(factory.connect(signer1).setRegisteredPool(c.wrapper, ethers.ZeroAddress)).to.be.revertedWithCustomError(factory, "Ownable_NotOwner");
-    await factory.setRegisteredPool(c.wrapper, ethers.ZeroAddress);
+    const registry = new ethers.Contract(CHAINLINK_MAINNET.tokenAdminRegistry, REGISTRY_ABI, CHAINLINK_ADMINISTRATOR);
+    let config = await registry.getTokenConfig(c.wrapper);
+    expect(config.administrator).to.equal(await factory.getAddress());
+    expect(config.pendingAdministrator).to.equal(CHAINLINK_ADMINISTRATOR.address);
+    // the factory has no way to use the role it still holds
+    expect(factory.interface.getFunction("setRegisteredPool")).to.equal(null);
+    await expect((registry.connect(signer1) as Contract).acceptAdminRole(c.wrapper)).to.revert(ethers);
+    await expect(registry.setPool(c.wrapper, ethers.ZeroAddress)).to.revert(ethers); // not before accepting
+    await registry.acceptAdminRole(c.wrapper);
+    config = await registry.getTokenConfig(c.wrapper);
+    expect(config.administrator).to.equal(CHAINLINK_ADMINISTRATOR.address);
+    expect(config.pendingAdministrator).to.equal(ethers.ZeroAddress);
+    await registry.setPool(c.wrapper, ethers.ZeroAddress);
     expect(await registry.getPool(c.wrapper)).to.equal(ethers.ZeroAddress);
   });
 
@@ -231,7 +258,7 @@ describe("AktionariatFactory", function () {
     for (const key of ["base", "wrapper", "pool", "lockBox", "directInvestment", "market"]) {
       expect(second[key]).to.not.equal(first[key]);
     }
-    await expect(factory.deployCompany(companyParams("AGAIN", { deploymentId: 1 }))).to.emit(factory, "CompanyDeployed").withArgs("AGAIN", owner.address, second.base, second.wrapper);
+    await expect(factory.deployCompany(companyParams("AGAIN", { deploymentId: 1 }))).to.emit(factory, "CompanyDeployed").withArgs("AGAIN", 1, owner.address, second.base, second.wrapper);
     const base = await ethers.getContractAt("Shares", second.base);
     const wrapper = await ethers.getContractAt("SharesUnderAgreement", second.wrapper);
     expect(await base.symbol()).to.equal("AGAIN");
@@ -248,6 +275,39 @@ describe("AktionariatFactory", function () {
     await expect(factory.connect(signer1).deployCompany(companyParams("STRANGER"))).to.be.revertedWithCustomError(factory, "Ownable_NotOwner");
     await factory.setSharesUnderAgreementFactory(ethers.ZeroAddress);
     await expect(factory.deployCompany(companyParams("NOSTORE"))).to.be.revertedWithCustomError(factory, "StoreNotSet").withArgs("sharesUnderAgreementFactory");
+  });
+
+  it("refuses strangers on every deployment function", async () => {
+    await factory.deployCompany(companyParams("OWN"));
+    const stranger = factory.connect(signer1) as Contract;
+    await expect(stranger.addDirectInvestment("OWN", 0, DI)).to.be.revertedWithCustomError(factory, "Ownable_NotOwner");
+    await expect(stranger.addSecondaryMarket("OWN", 0)).to.be.revertedWithCustomError(factory, "Ownable_NotOwner");
+    await expect(stranger.deployBridgedToken(bridgedParams("OWN", 0, await factory.predictCompany("OWN", 0)))).to.be.revertedWithCustomError(factory, "Ownable_NotOwner");
+  });
+
+  it("refuses to deploy against unset settings", async () => {
+    await factory.deployCompany(companyParams("SET"));
+    await factory.setCurrency(ethers.ZeroAddress);
+    await expect(factory.addDirectInvestment("SET", 0, DI)).to.be.revertedWithCustomError(factory, "SettingNotSet").withArgs("currency");
+    await expect(factory.addSecondaryMarket("SET", 0)).to.be.revertedWithCustomError(factory, "SettingNotSet").withArgs("currency");
+    await factory.setCurrency(ZCHF_ADDRESS);
+    await factory.setPaymentHub(ethers.ZeroAddress);
+    await expect(factory.addDirectInvestment("SET", 0, DI)).to.be.revertedWithCustomError(factory, "SettingNotSet").withArgs("paymentHub");
+    await expect(factory.deployCompanyWithDirectInvestment(companyParams("SETB"), DI)).to.be.revertedWithCustomError(factory, "SettingNotSet").withArgs("paymentHub");
+    // a market needs no payment hub and no router
+    await factory.setRouter(ethers.ZeroAddress);
+    await expect(factory.addSecondaryMarket("SET", 0)).to.emit(factory, "SecondaryMarketDeployed");
+    await factory.setChainlink({ ...CHAINLINK_MAINNET, administrator: ethers.ZeroAddress });
+    await expect(factory.deployCompany(companyParams("NOADMIN"))).to.be.revertedWithCustomError(factory, "SettingNotSet").withArgs("chainlink.administrator");
+  });
+
+  it("keeps the salts of different contract kinds apart for any ticker bytes", async () => {
+    // Glued without lengths, these bytes with id = version would be the salt of XYZ's DirectInvestment.
+    const version = await stores.DirectInvestmentFactory.version();
+    const crafted = ethers.concat([ethers.toUtf8Bytes("XYZ"), ethers.zeroPadValue("0x00", 32), ethers.id("DirectInvestment")]);
+    const data = ethers.concat([factory.interface.getFunction("predictCompany")!.selector, ethers.AbiCoder.defaultAbiCoder().encode(["bytes", "uint256"], [crafted, version])]);
+    const [c] = factory.interface.decodeFunctionResult("predictCompany", await ethers.provider.call({ to: await factory.getAddress(), data }));
+    expect(c.base).to.not.equal(await factory.predictDirectInvestment("XYZ", 0, version));
   });
 
   it("reports the versions of the deployed contracts", async () => {
@@ -271,7 +331,7 @@ describe("AktionariatFactory", function () {
   });
 
   it("refuses the bridged token on the home chain", async () => {
-    await expect(factory.deployBridgedToken("ABC", 0, "ABCS", "ABC Company Shares SHA", "https://abc.test/agreement", false, owner, { chainSelector: MAINNET_SELECTOR, pool: signer1.address })).to.be.revertedWithCustomError(factory, "HomeChain");
+    await expect(factory.deployBridgedToken(bridgedParams("ABC", 0, await factory.predictCompany("ABC", 0)))).to.be.revertedWithCustomError(factory, "HomeChain");
   });
 });
 
@@ -300,11 +360,11 @@ describe("AktionariatFactory on another chain (polygon fork)", function () {
   it("puts the bridged wrapper on the home-chain wrapper's address, with its pool pointed home", async () => {
     await l2Factory.setBridgedSharesUnderAgreementFactory(await deployStore(l2Ethers, "BridgedSharesUnderAgreementFactory"));
     await l2Factory.setBurnMintTokenPoolFactory(await deployStore(l2Ethers, "BurnMintTokenPoolFactory"));
-    await l2Factory.setChainlink(CHAINLINK_POLYGON);
+    await l2Factory.setChainlink({ ...CHAINLINK_POLYGON, administrator: CHAINLINK_ADMINISTRATOR.address });
     const home = await homeFactory.predictCompany("ABC", 0); // the home pool address is known before either side exists
     const predictedPool = await l2Factory.predictBridgedPool("ABC", 0);
-    const tx = l2Factory.deployBridgedToken("ABC", 0, "ABCS", "ABC Company Shares SHA", "https://abc.test/agreement", true, owner.address, { chainSelector: MAINNET_SELECTOR, pool: home.pool });
-    await expect(tx).to.emit(l2Factory, "BridgedTokenDeployed").withArgs("ABC", owner.address, home.wrapper, predictedPool);
+    const tx = l2Factory.deployBridgedToken(bridgedParams("ABC", 0, home));
+    await expect(tx).to.emit(l2Factory, "BridgedTokenDeployed").withArgs("ABC", 0, owner.address, home.wrapper, predictedPool);
     const token = await l2Ethers.getContractAt("BridgedSharesUnderAgreement", home.wrapper);
     expect(await token.symbol()).to.equal("ABCS");
     expect(await token.owner()).to.equal(owner.address);
@@ -320,5 +380,31 @@ describe("AktionariatFactory on another chain (polygon fork)", function () {
     const registry = new l2Ethers.Contract(CHAINLINK_POLYGON.tokenAdminRegistry, REGISTRY_ABI, l2Ethers.provider);
     expect(await registry.getPool(home.wrapper)).to.equal(predictedPool);
     expect(await pool.owner()).to.equal(await l2Factory.getAddress()); // pending the issuer's acceptOwnership
+    const config = await registry.getTokenConfig(home.wrapper);
+    expect(config.administrator).to.equal(await l2Factory.getAddress());
+    expect(config.pendingAdministrator).to.equal(CHAINLINK_ADMINISTRATOR.address);
+  });
+
+  it("refuses a ticker or id that does not lead to the expected address", async () => {
+    const home = await homeFactory.predictCompany("RED", 1);
+    const idZero = await homeFactory.predictCompany("RED", 0);
+    await expect(l2Factory.deployBridgedToken(bridgedParams("RED", 0, home))).to.be.revertedWithCustomError(l2Factory, "UnexpectedAddress").withArgs(idZero.wrapper);
+    await expect(l2Factory.deployBridgedToken(bridgedParams("REX", 1, home))).to.be.revertedWithCustomError(l2Factory, "UnexpectedAddress");
+    expect(await l2Ethers.provider.getCode(idZero.wrapper)).to.equal("0x");
+  });
+
+  it("puts a redeployed company's bridged wrapper on that deployment's address, once", async () => {
+    const home = await homeFactory.predictCompany("RED", 1);
+    await expect(l2Factory.deployBridgedToken(bridgedParams("RED", 1, home))).to.emit(l2Factory, "BridgedTokenDeployed").withArgs("RED", 1, owner.address, home.wrapper, await l2Factory.predictBridgedPool("RED", 1));
+    const token = await l2Ethers.getContractAt("BridgedSharesUnderAgreement", home.wrapper);
+    expect(await token.symbol()).to.equal("REDS");
+    await expect(l2Factory.deployBridgedToken(bridgedParams("RED", 1, home))).to.be.revertedWithCustomError(l2Factory, "Create3_SaltAlreadyUsed");
+  });
+
+  it("refuses a zero owner and a stranger", async () => {
+    const home = await homeFactory.predictCompany("OWN", 0);
+    await expect(l2Factory.deployBridgedToken(bridgedParams("OWN", 0, home, { owner: ethers.ZeroAddress }))).to.be.revertedWithCustomError(l2Factory, "OwnerRequired");
+    const [, , stranger] = await l2Ethers.getSigners();
+    await expect((l2Factory.connect(stranger) as Contract).deployBridgedToken(bridgedParams("OWN", 0, home))).to.be.revertedWithCustomError(l2Factory, "Ownable_NotOwner");
   });
 });

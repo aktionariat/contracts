@@ -34,7 +34,7 @@ describe("Bridge (lock-release pool and lockbox on the home chain)", function ()
       const s = await (await ethers.getContractFactory(store)).deploy();
       await factory[setter](s);
     }
-    await factory.setChainlink(CHAINLINK_MAINNET);
+    await factory.setChainlink({ ...CHAINLINK_MAINNET, administrator: deployer.address });
     const c = await factory.deployCompany.staticCall({ ticker: "BRX", deploymentId: 0, name: "Bridge Co", terms: "https://brx.test/terms", wrapperTerms: "https://brx.test/sha", restricted: true, owner: owner.address });
     await factory.deployCompany({ ticker: "BRX", deploymentId: 0, name: "Bridge Co", terms: "https://brx.test/terms", wrapperTerms: "https://brx.test/sha", restricted: true, owner: owner.address });
 
