@@ -186,6 +186,10 @@ const config: HardhatUserConfig = {
         4663: {
             name: "Robinhood Chain",
             blockExplorers: {
+                etherscan: {
+                    name: "Etherscan",
+                    url: "https://robin.etherscan.io"
+                },
                 blockscout: {
                     name: "Blockscout",
                     url: "https://robinhoodchain.blockscout.com",
