@@ -10,6 +10,18 @@ Chainlink's pools and the lockbox record `msg.sender` as their owner in the cons
 
 The factory itself is deployed through [CreateX](https://github.com/pcaversaccio/createx) (`0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed`, Hardhat Ignition's `create2` strategy) with a fixed salt that starts with the deployer address, so only the deployer can use it, and with the deployer address as its only constructor argument, so it sits on the same address on every chain. A wrapper deployed on the home chain and its bridged twin deployed on another chain therefore share one address.
 
+On Ethereum mainnet:
+
+| Contract | Address |
+|---|---|
+| AktionariatFactory | [0xfECa461e385c8fd2db5407d711519b033b3553B5](https://etherscan.io/address/0xfECa461e385c8fd2db5407d711519b033b3553B5#code) |
+| PaymentHub | [0x3C5983D86a7BF0b61b20940CE6e3baD54F71E38e](https://etherscan.io/address/0x3C5983D86a7BF0b61b20940CE6e3baD54F71E38e#code) |
+| SharesFactory | [0x5eA3643965A5B3d10095Cd77AFA345dBBd557A39](https://etherscan.io/address/0x5eA3643965A5B3d10095Cd77AFA345dBBd557A39#code) |
+| SharesUnderAgreementFactory | [0x2FF33e166b3BA6D5e7373a458bc618E1db698F23](https://etherscan.io/address/0x2FF33e166b3BA6D5e7373a458bc618E1db698F23#code) |
+| DirectInvestmentFactory | [0xDF36E256143e1E1Ed33f039134B013e38651ebc0](https://etherscan.io/address/0xDF36E256143e1E1Ed33f039134B013e38651ebc0#code) |
+| SecondaryMarketFactory | [0xbfc3E82AF8cF14d45bCe572404D989B8e90360f4](https://etherscan.io/address/0xbfc3E82AF8cF14d45bCe572404D989B8e90360f4#code) |
+| LockReleaseTokenPoolFactory | [0xA0717678b5F2d1969b730C37F8A2BF8577CE5Bf8](https://etherscan.io/address/0xA0717678b5F2d1969b730C37F8A2BF8577CE5Bf8#code) |
+
 A company is identified by its ticker and a deployment id, which is 0 for the first deployment. The ticker is the symbol of the base token; the id only enters the salts. A misconfigured deployment is redone under the same ticker with the next id, and every later call for that company (`addDirectInvestment`, `addSecondaryMarket`, `deployBridgedToken`, the predictions) names the same ticker and id on every chain, so the addresses stay aligned. A transaction that reverts deploys nothing and uses no id.
 
 ## Bytecode stores
