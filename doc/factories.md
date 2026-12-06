@@ -22,6 +22,14 @@ On Ethereum mainnet:
 | SecondaryMarketFactory | [0xbfc3E82AF8cF14d45bCe572404D989B8e90360f4](https://etherscan.io/address/0xbfc3E82AF8cF14d45bCe572404D989B8e90360f4#code) |
 | LockReleaseTokenPoolFactory | [0xA0717678b5F2d1969b730C37F8A2BF8577CE5Bf8](https://etherscan.io/address/0xA0717678b5F2d1969b730C37F8A2BF8577CE5Bf8#code) |
 
+On Optimism, Polygon and Base the factory sits on the same address, with the two stores a bridged token needs:
+
+| Contract | Address |
+|---|---|
+| AktionariatFactory | 0xfECa461e385c8fd2db5407d711519b033b3553B5 ([Optimism](https://optimistic.etherscan.io/address/0xfECa461e385c8fd2db5407d711519b033b3553B5#code), [Polygon](https://polygonscan.com/address/0xfECa461e385c8fd2db5407d711519b033b3553B5#code), [Base](https://basescan.org/address/0xfECa461e385c8fd2db5407d711519b033b3553B5#code)) |
+| BridgedSharesUnderAgreementFactory | 0x95D948B39cB087F243eb729FC16c47D4E61348Eb ([Optimism](https://optimistic.etherscan.io/address/0x95D948B39cB087F243eb729FC16c47D4E61348Eb#code), [Polygon](https://polygonscan.com/address/0x95D948B39cB087F243eb729FC16c47D4E61348Eb#code), [Base](https://basescan.org/address/0x95D948B39cB087F243eb729FC16c47D4E61348Eb#code)) |
+| BurnMintTokenPoolFactory | 0x5A3A3896BeeE1080df1A83885293Ac70Cb223B0b ([Optimism](https://optimistic.etherscan.io/address/0x5A3A3896BeeE1080df1A83885293Ac70Cb223B0b#code), [Polygon](https://polygonscan.com/address/0x5A3A3896BeeE1080df1A83885293Ac70Cb223B0b#code), [Base](https://basescan.org/address/0x5A3A3896BeeE1080df1A83885293Ac70Cb223B0b#code)) |
+
 A company is identified by its ticker and a deployment id, which is 0 for the first deployment. The ticker is the symbol of the base token; the id only enters the salts. A misconfigured deployment is redone under the same ticker with the next id, and every later call for that company (`addDirectInvestment`, `addSecondaryMarket`, `deployBridgedToken`, the predictions) names the same ticker and id on every chain, so the addresses stay aligned. A transaction that reverts deploys nothing and uses no id.
 
 ## Bytecode stores
