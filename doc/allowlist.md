@@ -28,7 +28,7 @@ Below is a summary table of the implemented ruleset. Rows represent the "from", 
 
 The contract owner and the zero address are sinks: every address that is not Restricted can send to them, whatever its own type and whatever the sink's type is. Tokens sent there either leave circulation (a burn) or return to the issuer, so the transfer restrictions have nothing left to protect. This is what keeps the built-in flows working under every allowlist configuration:
 
-- The holder's `burn` moves the tokens to the owner and burns them there.
+- The holder's `burn` moves the tokens to the owner and burns them there. It is refused for a Restricted holder, who can still transfer to the owner.
 - The issuer's time-locked `burn` in `Recoverable` does the same for a lost address, which is also how a Restricted address gets burned: it may only send to the owner.
 - `unwrap` in `SharesUnderAgreement` burns wrapped tokens.
 - `migrate` moves the tokens to the successor token and burns them there. The successor is not a sink, so under transfer restrictions the issuer types it Admin or Allowed when setting it.
@@ -63,8 +63,10 @@ The token supports this, but the factory, the markets and the bridge assume one 
 - Additional addresses, such as the issuer multisig, can be made Admin to also distribute shares with transfer restrictions.
 - "Restricted" should be used for entirely blocked tokens, such as in cases of theft or loss.
 
-All type changes go through `setType(account, type)` (with an array overload for batches). For the common case of blocking and unblocking a single holder, there are the convenience methods `freeze(account)` (sets it to Restricted) and `unfreeze(account)` (restores the default type), matching the CMTA freeze/unfreeze naming.
+All type changes go through `setType(account, type)` (with an array overload for batches). For the common case of blocking and unblocking a single holder, there are the convenience methods `freeze(account)` (sets it to Restricted) and `unfreeze(account)` (restores the default type), matching the CMTA freeze/unfreeze naming. `isFrozen(account)` reads the state and returns the same as `isRestricted(account)`.
 
 ## Pause
 
-Independently of the per-address types, the issuer can `pause()` the whole token. While paused, every transfer reverts — including mints, burns, recoveries and migrations — until `unpause()` is called. This is a global on/off switch held in a single settings flag and is meant for emergencies, not for day-to-day transfer control, which is what the allowlist is for.
+Independently of the per-address types, the issuer can `pause()` the whole token. While paused, every transfer reverts — including mints, burns, recoveries and migrations — until `unpause()` is called. This is a global on/off switch held in a single settings flag and is meant for emergencies, not for day-to-day transfer control, which is what the allowlist is for. `paused()` reports the state.
+
+A token is deactivated for good when the issuer pauses it and then gives up ownership with `transferOwnership(address(0))`: nobody can unpause it any more. `deactivated()` reports this, as paused and without an owner. There is no single call for it, and giving up ownership without pausing first leaves a token that keeps transferring and can never be paused.

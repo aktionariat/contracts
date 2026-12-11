@@ -57,6 +57,17 @@ describe("SharesUnderAgreement (sha/SharesUnderAgreement.sol)", function () {
       expect(await sharesUnderAgreement.owner()).to.equal(await owner.getAddress());
       expect(await sharesUnderAgreement.decimals()).to.equal(0n);
     });
+
+    it("reports pause, deactivation and frozen addresses", async () => {
+      await sharesUnderAgreement.connect(owner).freeze(signer3);
+      expect(await sharesUnderAgreement.isFrozen(signer3)).to.equal(true);
+      expect(await sharesUnderAgreement.paused()).to.equal(false);
+      await sharesUnderAgreement.connect(owner).pause();
+      expect(await sharesUnderAgreement.paused()).to.equal(true);
+      expect(await sharesUnderAgreement.deactivated()).to.equal(false);
+      await sharesUnderAgreement.connect(owner).transferOwnership(ethers.ZeroAddress);
+      expect(await sharesUnderAgreement.deactivated()).to.equal(true);
+    });
   });
 
   describe("Wrapping", function () {

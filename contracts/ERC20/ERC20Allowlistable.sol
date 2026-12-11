@@ -109,6 +109,10 @@ abstract contract ERC20Allowlistable is ERC20Flaggable, Ownable {
         return hasFlagInternal(account, FLAG_INDEX_RESTRICTED);
     }
 
+    function isFrozen(address account) external view returns (bool) {
+        return isRestricted(account);
+    }
+
     /**
      * If true, this address can send to any address, except restricted
      * It also automatically allowlists target addresses
@@ -132,6 +136,15 @@ abstract contract ERC20Allowlistable is ERC20Flaggable, Ownable {
     function unpause() external onlyOwner {
         setGlobalFlag(GLOBAL_FLAG_INDEX_PAUSED, false);
         emit Unpaused();
+    }
+
+    function paused() public view returns (bool) {
+        return hasGlobalFlag(GLOBAL_FLAG_INDEX_PAUSED);
+    }
+
+    /// Paused without an owner cannot be unpaused: the token is deactivated for good.
+    function deactivated() external view returns (bool) {
+        return paused() && owner == address(0);
     }
 
     /**

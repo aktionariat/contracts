@@ -30,6 +30,17 @@ describe("BridgedSharesUnderAgreement", function () {
     expect(await token.terms()).to.equal("https://abc.test/agreement");
   });
 
+  it("reports pause, deactivation and frozen addresses", async () => {
+    await token.connect(owner).freeze(signer2);
+    expect(await token.isFrozen(signer2)).to.equal(true);
+    expect(await token.paused()).to.equal(false);
+    await token.connect(owner).pause();
+    expect(await token.paused()).to.equal(true);
+    expect(await token.deactivated()).to.equal(false);
+    await token.connect(owner).transferOwnership(ethers.ZeroAddress);
+    expect(await token.deactivated()).to.equal(true);
+  });
+
   it("only the pool mints and burns, not even the owner", async () => {
     await expect(token.connect(owner).mint(signer1, 10n)).to.be.revertedWithCustomError(token, "NotPool").withArgs(owner.address);
     await token.connect(pool).mint(signer1, 10n);

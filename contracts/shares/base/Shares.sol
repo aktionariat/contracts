@@ -195,6 +195,7 @@ contract Shares is IERC20, ERC20Named, ERC20Allowlistable, Recoverable {
      * having agreed with the company on the further fate of the shares in question.
      */
     function burn(uint256 _amount) external {
+        if (isRestricted(msg.sender)) revert Allowlist_SenderIsForbidden(msg.sender);
         _transfer(msg.sender, owner, _amount);
         _burn(owner, _amount);
     }

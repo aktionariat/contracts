@@ -92,8 +92,10 @@ describe("Shares (base/Shares.sol)", function () {
     });
 
     it("blocks transfers to/from a frozen (restricted) address", async () => {
+      expect(await shares.isFrozen(signer2)).to.equal(false);
       await shares.connect(owner).freeze(signer2);
       expect(await shares.isRestricted(signer2)).to.equal(true);
+      expect(await shares.isFrozen(signer2)).to.equal(true);
       // cannot receive
       await expect(shares.connect(signer1).transfer(signer2, 1n)).to.revert(ethers);
       // give signer2 some balance first via direct mint? mint to restricted also blocked -> unfreeze, mint, refreeze
@@ -177,6 +179,29 @@ describe("Shares (base/Shares.sol)", function () {
     it("pause/unpause are owner-only", async () => {
       await expect(shares.connect(signer1).pause()).to.revert(ethers);
     });
+
+    it("reports the pause", async () => {
+      expect(await shares.paused()).to.equal(false);
+      await shares.connect(owner).pause();
+      expect(await shares.paused()).to.equal(true);
+      expect(await shares.deactivated()).to.equal(false);
+      await shares.connect(owner).unpause();
+      expect(await shares.paused()).to.equal(false);
+    });
+
+    it("is deactivated once paused and without an owner", async () => {
+      await shares.connect(owner).pause();
+      await shares.connect(owner).transferOwnership(ethers.ZeroAddress);
+      expect(await shares.deactivated()).to.equal(true);
+      await expect(shares.connect(owner).unpause()).to.revert(ethers);
+      await expect(shares.connect(signer1).transfer(signer2, 1n)).to.revert(ethers);
+    });
+
+    it("is not deactivated when the owner is given up without a pause", async () => {
+      await shares.connect(owner).transferOwnership(ethers.ZeroAddress);
+      expect(await shares.deactivated()).to.equal(false);
+      await shares.connect(signer1).transfer(signer2, 1n);
+    });
   });
 
   describe("Holder self-burn", function () {
@@ -214,8 +239,11 @@ describe("Shares (base/Shares.sol)", function () {
       expect(await shares.balanceOf(owner)).to.equal(1n);
     });
 
-    it("lets a frozen holder burn, the tokens go through the owner", async () => {
+    it("does not let a frozen holder burn until unfrozen", async () => {
       await shares.connect(owner).freeze(signer1);
+      await expect(shares.connect(signer1)["burn(uint256)"](40n))
+        .to.be.revertedWithCustomError(shares, "Allowlist_SenderIsForbidden").withArgs(signer1.address);
+      await shares.connect(owner).unfreeze(signer1);
       const supplyBefore = await shares.totalSupply();
       await shares.connect(signer1)["burn(uint256)"](40n);
       expect(await shares.balanceOf(signer1)).to.equal(60n);
