@@ -43,4 +43,6 @@ The lockbox must never be named in an [assisted unwrap](draggable.md#assisted-un
 
 The [recovery mechanism](recoverable.md) works on every chain for the tokens held there. A burn on another chain destroys the tokens there while their counterpart stays locked at home, which matches a cancellation of the shares. To bring lost tokens home instead, recover them to the issuer and bridge them back.
 
+A transfer to a company multisig below version 12 must be sent with a gas limit of 0. With any other limit CCIP calls the wallet, which only accepts signer syncs, and the transfer fails for good. The tokens then stay in the lockbox; its owner takes them out by adding itself with `applyAuthorizedCallerUpdates` and calling `withdraw`. From version 12 on the wallet accepts a transfer that carries tokens and no data.
+
 A recovery claim against the lockbox would cover everything held on other chains. The lockbox cannot object itself, so the issuer cancels such a claim with `cancelRecovery(address)`.

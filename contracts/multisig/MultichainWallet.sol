@@ -33,6 +33,7 @@ contract MultichainWallet is CCIPReceiver, MultiSigWallet {
     }
 
     function _ccipReceive(Client.Any2EVMMessage memory message) internal override {
+        if (message.data.length == 0) return; // token-only transfer
         if (block.chainid == 1) revert InvalidDestinationChain();
         if (message.sourceChainSelector != MAINNET_CHAIN_SELECTOR) revert InvalidSourceChain(message.sourceChainSelector);
         address decodedSender = abi.decode(message.sender, (address));

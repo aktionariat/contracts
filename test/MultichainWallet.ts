@@ -180,6 +180,26 @@ describe("MultichainWallet LINK-only sync", function () {
     expect(chains).to.deep.equal([SELECTOR.optimism, SELECTOR.optimism, SELECTOR.polygon, SELECTOR.polygon]);
   });
 
+  it("should accept a token-only message on mainnet and reject any other", async function () {
+    await provider.request({ method: "hardhat_impersonateAccount", params: [ROUTER.mainnet] });
+    await provider.request({ method: "hardhat_setBalance", params: [ROUTER.mainnet, "0x1000000000000000000"] });
+    const routerSigner = await ethers.getSigner(ROUTER.mainnet);
+    const message = {
+      messageId: ethers.id("token-only"),
+      sourceChainSelector: SELECTOR.polygon,
+      sender: abi.encode(["address"], [signer3.address]),
+      data: "0x",
+      destTokenAmounts: [{ token: LINK.mainnet, amount: 1n }],
+    };
+    await (await wallet.connect(routerSigner).ccipReceive(message)).wait();
+    expect(await wallet.signerCount()).to.equal(1n);
+    await expect(wallet.connect(deployer).ccipReceive(message)).to.be.revertedWithCustomError(wallet, "InvalidRouter");
+
+    const sync = { ...message, data: abi.encode(["address[]", "uint8[]"], [[signer3.address], [1]]) };
+    await expect(wallet.connect(routerSigner).ccipReceive(sync)).to.be.revertedWithCustomError(wallet, "InvalidDestinationChain");
+    expect(await wallet.signers(signer3.address)).to.equal(0n);
+  });
+
   it("should revert a batch sync if the approval only covers part of the fees", async function () {
     const walletAddress = await wallet.getAddress();
     const message = buildSyncMessage(walletAddress, [owner.address], [1], LINK.mainnet);
@@ -296,6 +316,38 @@ describe("MultichainWallet on a forked L2 (polygon)", function () {
     expect(await wallet.signerCount()).to.equal(2n);
     expect(await wallet.signers(signer1.address)).to.equal(2n);
     expect(await wallet.signers(signer2.address)).to.equal(2n);
+  });
+
+  it("should accept a token-only message from any chain and sender without touching the signers", async function () {
+    const wallet = await l2Ethers.getContractAt("MultichainWalletMaster", await factory.predict(ethers.encodeBytes32String("FRONTRUN")));
+    const routerSigner = await l2Ethers.getSigner(ROUTER.polygon);
+    const message = {
+      messageId: ethers.id("token-only"),
+      sourceChainSelector: SELECTOR.optimism,
+      sender: abi.encode(["address"], [signer3.address]),
+      data: "0x",
+      destTokenAmounts: [{ token: LINK.polygon, amount: 1n }],
+    };
+    const receipt = await (await wallet.connect(routerSigner).ccipReceive(message)).wait();
+    expect(receipt.logs.length).to.equal(0);
+    expect(await wallet.signerCount()).to.equal(2n);
+  });
+
+  it("should still reject a sync from another chain or sender", async function () {
+    const wallet = await l2Ethers.getContractAt("MultichainWalletMaster", await factory.predict(ethers.encodeBytes32String("FRONTRUN")));
+    const routerSigner = await l2Ethers.getSigner(ROUTER.polygon);
+    const message = {
+      messageId: ethers.id("forged-sync"),
+      sourceChainSelector: SELECTOR.mainnet,
+      sender: abi.encode(["address"], [signer3.address]),
+      data: abi.encode(["address[]", "uint8[]"], [[signer3.address], [1]]),
+      destTokenAmounts: [],
+    };
+    await expect(wallet.connect(routerSigner).ccipReceive(message)).to.be.revertedWithCustomError(wallet, "InvalidSender");
+    await expect(wallet.connect(routerSigner).ccipReceive({ ...message, sourceChainSelector: SELECTOR.optimism, sender: abi.encode(["address"], [await wallet.getAddress()]) }))
+      .to.be.revertedWithCustomError(wallet, "InvalidSourceChain");
+    await expect(wallet.connect(routerSigner).ccipReceive({ ...message, data: "0x01" })).to.be.revert(l2Ethers);
+    expect(await wallet.signers(signer3.address)).to.equal(0n);
   });
 });
 
