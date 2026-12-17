@@ -284,6 +284,27 @@ describe("Shares (base/Shares.sol)", function () {
       await expect(shares.connect(signer2).recover(signer1)).to.revert(ethers);
     });
 
+    it("announces the balance of the lost address, for a burn too", async () => {
+      await expect(shares.connect(signer2)["initRecovery(address)"](signer1, { value: DETERRENCE_FEE }))
+        .to.emit(shares, "RecoveryInitiated").withArgs(signer1.address, signer2.address, 100n);
+      await shares.connect(signer1).cancelRecovery();
+      await expect(shares.connect(owner).initBurn(signer1))
+        .to.emit(shares, "RecoveryInitiated").withArgs(signer1.address, ethers.ZeroAddress, 100n);
+    });
+
+    it("cancels only a pending recovery", async () => {
+      await expect(shares.connect(signer1).cancelRecovery())
+        .to.be.revertedWithCustomError(shares, "RecoveryNotFound").withArgs(signer1.address);
+      await expect(shares.connect(owner)["cancelRecovery(address)"](signer1))
+        .to.be.revertedWithCustomError(shares, "RecoveryNotFound").withArgs(signer1.address);
+
+      await shares.connect(signer2)["initRecovery(address)"](signer1, { value: DETERRENCE_FEE });
+      await expect(shares.connect(signer1).cancelRecovery())
+        .to.emit(shares, "RecoveryDeleted").withArgs(signer1.address);
+      await expect(shares.connect(signer1).cancelRecovery())
+        .to.be.revertedWithCustomError(shares, "RecoveryNotFound").withArgs(signer1.address);
+    });
+
     it("requires the deterrence fee from non-owner proposers", async () => {
       await expect(shares.connect(signer2)["initRecovery(address)"](signer1)).to.revert(ethers);
     });

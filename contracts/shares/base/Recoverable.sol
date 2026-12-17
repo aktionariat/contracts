@@ -38,7 +38,7 @@ abstract contract Recoverable is ERC20Flaggable, DeterrenceFee {
     error NotRecovery();
     error NotBurn();
 
-    event RecoveryInitiated(address lostAddress, address recipient);
+    event RecoveryInitiated(address lostAddress, address recipient, uint256 amount);
     event RecoveryDeleted(address lostAddress);
     event Recovered(address lost, address target, uint256 amount);
     event Burned(address lost, uint256 amount);
@@ -52,12 +52,13 @@ abstract contract Recoverable is ERC20Flaggable, DeterrenceFee {
     }
     
 	function initRecovery(address lostAddress, address recipient) public payable deter(1) returns (Recovery memory) {
-        if (balanceOf(lostAddress) == 0) revert RecoveryNoBalance(lostAddress);
+        uint256 balance = balanceOf(lostAddress);
+        if (balance == 0) revert RecoveryNoBalance(lostAddress);
         if (recoveries[lostAddress].timestamp != 0) revert RecoveryInProgress(lostAddress);
 
         Recovery memory recovery = Recovery({ recipient: recipient, timestamp: uint40(block.timestamp) });
         recoveries[lostAddress] = recovery;
-        emit RecoveryInitiated(lostAddress, recipient);
+        emit RecoveryInitiated(lostAddress, recipient, balance);
         return recovery;
 	}
 
@@ -78,6 +79,7 @@ abstract contract Recoverable is ERC20Flaggable, DeterrenceFee {
     }
 
     function deleteRecovery(address lostAddress) internal {
+        if (recoveries[lostAddress].timestamp == 0) revert RecoveryNotFound(lostAddress);
         delete recoveries[lostAddress];
         emit RecoveryDeleted(lostAddress);
     }
