@@ -10,7 +10,7 @@ pragma solidity 0.8.39;
  *
  * Executes a drag-along clause, forcing minority shareholders to sell their shares to a buyer.
  * The drag-along can be proposed by anyone and can be executed after a 20 day delay.
- * It can be cancelled by the contract owner or any holder of more than 10% of the wrapped tokens at any time before execution.
+ * It can be cancelled by the contract owner or any holder of more than 'dragAlongVetoBips' of the wrapped tokens at any time before execution.
  * Shareholders without wrapped tokens, or unable to act on them, object through the issuer, who can always cancel.
  * Sellers get paid in the specified currency token directly from the buyer.
  */
@@ -32,7 +32,9 @@ abstract contract DragAlong is Wrapping, DeterrenceFee {
     uint64 public constant DRAG_PROPOSAL_DELAY = uint64(20 days);
 
     Offer public latestOffer;
-    
+
+    uint16 public dragAlongVetoBips = 3300; // a holder of more than this share of the wrapped tokens can cancel an offer
+
     error NoOfferFound();
     error OfferPending();
     error CannotCancel();
@@ -41,6 +43,19 @@ abstract contract DragAlong is Wrapping, DeterrenceFee {
     event OfferMade(address sender, IERC20 currency, uint256 pricePerShare, string message);
     event OfferDenied(address sender, string message);
     event OfferAccepted(address sender, address buyer, uint256 tokens, address currency, uint256 pricePerShare, uint256 totalPrice);
+    event DragAlongVetoBipsSet(uint16 bips);
+
+    constructor() {
+        emit DragAlongVetoBipsSet(dragAlongVetoBips);
+    }
+
+    /**
+     * Sets the share of the wrapped tokens above which a holder can cancel an offer, also a pending one.
+     */
+    function setDragAlongVetoBips(uint16 bips) external onlyOwner {
+        dragAlongVetoBips = bips;
+        emit DragAlongVetoBipsSet(bips);
+    }
 
     /**
      * Make an acquisition offer for the underlying tokens.
@@ -51,7 +66,7 @@ abstract contract DragAlong is Wrapping, DeterrenceFee {
      * diluted in their per-share proceeds. The buyer must approve enough currency to cover the
      * worst-case total they are willing to pay.
      *
-     * If the acquisition offer is not denied by the issuer or someone with 10% of the outstanding tokens,
+     * If the acquisition offer is not denied by the issuer or a holder of more than 'dragAlongVetoBips' of the outstanding tokens,
      * the offer can be executed.
      *
      * Offers can only be made while the agreement is binding. The drag-along right stems from the agreement,
@@ -88,7 +103,7 @@ abstract contract DragAlong is Wrapping, DeterrenceFee {
      * Returns whether the given address can cancel the current offer.
      */
     function canCancelOffer(address holder) public view offerPresent returns (bool) {
-        return holder == owner || balanceOf(holder) > totalSupply() / 10 || latestOffer.buyer == holder;
+        return holder == owner || balanceOf(holder) > totalSupply() * dragAlongVetoBips / 10000 || latestOffer.buyer == holder;
     }
 
 

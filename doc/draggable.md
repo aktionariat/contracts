@@ -24,18 +24,31 @@ The proposal follows the same pattern as a recovery, with one important differen
 
 ## Drag-Along
 
-The drag-along clause lets a buyer acquire all wrapped shares once the agreed conditions are met, forcing minority holders to sell at the same price. The on-chain process is veto-based: a buyer publishes a binding offer, and if neither the issuer nor any holder above 10% denies it within 20 days, anyone can execute it. Execution pays the holders, hands all shares to the buyer, and terminates the agreement. The full mechanism is documented in [dragalong.md](dragalong.md).
+The drag-along clause lets a buyer acquire all wrapped shares once the agreed conditions are met, forcing minority holders to sell at the same price. The on-chain process is veto-based: a buyer publishes a binding offer, and if neither the issuer nor any holder above the veto threshold (33% by default) denies it within 20 days, anyone can execute it. Execution pays the holders, hands all shares to the buyer, and terminates the agreement. The full mechanism is documented in [dragalong.md](dragalong.md).
 
 ## Migration, Termination and Cancellation
 
-The `Modification` module governs structural changes to the agreement. Any qualified party — the issuer, or any holder with more than 10% of the supply — can propose one, and each proposal is subject to a 20-day veto window (`MIGRATION_PROPOSAL_DELAY`) during which a qualified party can cancel it with `cancelMigration`. After the delay, anyone can `executeMigration`.
+The `Modification` module governs structural changes to the agreement. Any qualified party — the issuer, or any holder with more than `modificationVetoBips` of the supply (10% by default) — can propose one, and each proposal is subject to a 20-day veto window (`MIGRATION_PROPOSAL_DELAY`) during which a qualified party can cancel it with `cancelMigration`. After the delay, anyone can `executeMigration`.
 
-The 10% threshold, here and for the drag-along, is measured against the wrapped supply only. Shareholders whose shares are not tokenized or not wrapped, and holders who cannot act on their tokens (for example while a recovery of their address is pending), have no on-chain veto; they object to the issuer, who can cancel at any time and is accountable for the proposals it lets through. Anyone holding more than 10% is known to the company, so this channel always exists.
+### Veto thresholds
+
+Each threshold is a value in basis points that the issuer manages:
+
+| Value | Default | Setter | A holder above it can |
+|---|---|---|---|
+| `dragAlongVetoBips` | 3300 (33%) | `setDragAlongVetoBips(bips)` | cancel an acquisition offer |
+| `modificationVetoBips` | 1000 (10%) | `setModificationVetoBips(bips)` | propose a migration or termination, and cancel any pending proposal |
+
+The contract sets no limits, and a change takes effect immediately, also for a pending offer or proposal. Each change emits `DragAlongVetoBipsSet` or `ModificationVetoBipsSet` with the new value; the deployment emits both with the defaults. At 10000 no holder is above the threshold and only the issuer can veto. At 0 every holder can. The thresholds are therefore no protection against the issuer; what holders are entitled to is defined in the shareholder agreement. They are veto thresholds, not approval quorums: an agreement that requires 75% approval corresponds to a veto of 25%.
+
+Both thresholds are measured against the wrapped supply only, and per address: the balances of several holders are not added up. When only some of the shares are wrapped, the issuer adjusts the values accordingly. Shareholders whose shares are not tokenized or not wrapped, and holders who cannot act on their tokens (for example while a recovery of their address is pending), have no on-chain veto; they object to the issuer, who can cancel at any time and is accountable for the proposals it lets through. Larger holders are known to the company, so this channel always exists.
+
+### Proposals
 
 | Proposal | Who | Effect on execution |
 |---|---|---|
-| `proposeMigration(successor)` | issuer or >10% holder | Moves all base tokens into a successor contract (a new SHA) and terminates this one, so holders unwrap into the successor. |
-| `proposeTermination()` | issuer or >10% holder | Lifts the binding without moving anything. Holders can unwrap back into the plain base token. |
+| `proposeMigration(successor)` | issuer or qualified holder | Moves all base tokens into a successor contract (a new SHA) and terminates this one, so holders unwrap into the successor. |
+| `proposeTermination()` | issuer or qualified holder | Lifts the binding without moving anything. Holders can unwrap back into the plain base token. |
 | `proposeCancellation()` | issuer only | Burns the escrowed base tokens, e.g. to re-issue the underlying securities in a different form or on another chain. |
 | `proposeInternalMigration()` | issuer only | Updates the base token to its own successor without terminating the agreement. |
 

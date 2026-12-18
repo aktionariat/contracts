@@ -10,7 +10,7 @@ Typical shareholder agreements contain “drag-along” and “tag-along” clau
 
 This section describes the automatic enforcement of the drag-along clause implemented by the [DragAlong smart contract](../contracts/shares/sha/DragAlong.sol).
 
-The on-chain process is veto-based rather than vote-based. A buyer publishes a binding offer, which sits open for 20 days. During that window, the issuer or any holder with more than 10% of the supply can deny the offer. If no one denies it, anyone can execute it: the buyer pays the agreed price and receives all underlying shares, and the wrapper contract switches its base from the share token to the currency the buyer paid in, so token holders can unwrap to collect their proceeds.
+The on-chain process is veto-based rather than vote-based. A buyer publishes a binding offer, which sits open for 20 days. During that window, the issuer or any holder above the veto threshold (33% of the supply by default) can deny the offer. If no one denies it, anyone can execute it: the buyer pays the agreed price and receives all underlying shares, and the wrapper contract switches its base from the share token to the currency the buyer paid in, so token holders can unwrap to collect their proceeds.
 
 ### Initiation
 
@@ -44,8 +44,10 @@ After the delay has elapsed and the offer has not been cancelled, anyone can cal
 While an offer is pending, `cancelOffer(message)` clears it. The call is permitted for:
 
 - the contract owner (typically the issuer),
-- any holder with more than 10% of the total supply,
+- any holder with more than `dragAlongVetoBips` of the total supply (3300 basis points, 33%, by default),
 - the buyer themselves, allowing them to withdraw their own offer.
+
+The issuer can change the threshold at any time with `setDragAlongVetoBips(bips)`, without limits, and the new value also applies to a pending offer. At 10000 no holder can cancel, only the issuer and the buyer. See [draggable.md](draggable.md#veto-thresholds).
 
 `canCancelOffer(holder)` exposes the same predicate as a view function. A successful cancellation deletes the offer, emits `OfferDenied`, and frees the slot so a fresh offer can be made.
 

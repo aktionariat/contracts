@@ -43,10 +43,10 @@ A deployed token states its version in the public `VERSION` constant. Only the v
 
 The contracts are built on the trust model of the [2026 security review](audits/2026-10-ge6a-security-review.pdf), section Threat Model:
 
-- The **issuer** owns its company contracts and is trusted. It can mint, freeze, pause, close markets, set fees up to the capped maximum, and change the allowlist regime. The time locks, the holder's cancellation rights and the collective veto limit forced actions; ordinary administration needs no holder approval.
+- The **issuer** owns its company contracts and is trusted. It can mint, freeze, pause, close markets, set fees up to the capped maximum, change the allowlist regime, and set the veto thresholds of the shareholder agreement without limits. The time locks and the holder's cancellation rights limit forced actions, the collective veto only as far as the issuer's thresholds allow; ordinary administration needs no holder approval.
 - **Aktionariat** is trusted for deployment, for preparing purchases and for routing trades. It cannot change deployed code or exercise an issuer's owner-only powers.
 - The **market router** is trusted for availability and matching. Signatures, expiry and fill limits constrain what it can settle.
-- **Holders above 10%** can propose and veto corporate actions and are trusted to review, not to propose.
+- **Holders above a veto threshold** can veto corporate actions, and propose a migration or termination, and are trusted to review, not to propose.
 - **Shareholders and other users** are untrusted. Bugs that let them gain tokens, funds or rights they are not entitled to, or deprive others of theirs, are what this program pays for.
 - Payment tokens, Uniswap, the Chainlink CCIP infrastructure and successor contracts are external dependencies assumed to behave as specified.
 

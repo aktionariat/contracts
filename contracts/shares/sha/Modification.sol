@@ -9,7 +9,7 @@ pragma solidity 0.8.39;
  * @author Murat Ögat, murat@aktionariat.com
  *
  * Changes what the SharesUnderAgreement wrap, after a 20 day delay in which the contract owner or any
- * holder of more than 10% of the wrapped tokens can cancel.
+ * holder of more than 'modificationVetoBips' of the wrapped tokens can cancel.
  * - Migration: the base tokens move into a successor contract and the agreement ends. Holders unwrap
  *   to the successor token by themselves.
  * - Internal migration: the base token is replaced by its own successor, the agreement stays binding.
@@ -35,6 +35,8 @@ abstract contract Modification is Wrapping {
     uint256 public constant MIGRATION_PROPOSAL_DELAY = 20 days;
     Migration public migration;
 
+    uint16 public modificationVetoBips = 1000; // a holder of more than this share of the wrapped tokens can propose and cancel
+
     error NotQualified();
     error MigrationNotFound();
     error MigrationTooEarly(uint256 earliest, uint256 timenow);
@@ -42,9 +44,22 @@ abstract contract Modification is Wrapping {
     event MigrationProposed(address sender, IERC20 successor, uint8 migrationType);
     event MigrationCancelled(address sender);
     event MigrationExecuted(address sender, IERC20 newBase, uint8 migrationType);
-    
+    event ModificationVetoBipsSet(uint16 bips);
+
+    constructor() {
+        emit ModificationVetoBipsSet(modificationVetoBips);
+    }
+
     /**
-     * The issuer or holders with 10% of the tokens can propose a migration to a new contract.
+     * Sets the share of the wrapped tokens above which a holder is qualified, also for a pending migration.
+     */
+    function setModificationVetoBips(uint16 bips) external onlyOwner {
+        modificationVetoBips = bips;
+        emit ModificationVetoBipsSet(bips);
+    }
+
+    /**
+     * The issuer or a qualified holder can propose a migration to a new contract.
      */
     function proposeMigration(IERC20 successor) external returns (Migration memory) {
         return _propose(successor, TYPE_DEFAULT);
@@ -85,7 +100,7 @@ abstract contract Modification is Wrapping {
     }
 
     /**
-     * The issuer or holders with 10% of the tokens can cancel a proposed migration.
+     * The issuer or a qualified holder can cancel a proposed migration.
      */
     function cancelMigration() public {
         if (migration.timestamp == 0) revert MigrationNotFound(); 
@@ -96,10 +111,10 @@ abstract contract Modification is Wrapping {
     
     /**
      * Returns whether the given address can initiate or cancel a migration: the issuer or a holder of
-     * more than 10% of the wrapped tokens. Everyone else objects through the issuer.
+     * more than 'modificationVetoBips' of the wrapped tokens. Everyone else objects through the issuer.
      */
     function isQualified(address holder) public view returns (bool) {
-        return holder == owner || (balanceOf(holder) > totalSupply() / 10);
+        return holder == owner || (balanceOf(holder) > totalSupply() * modificationVetoBips / 10000);
     }
     
     /**

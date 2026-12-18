@@ -133,6 +133,83 @@ describe("SharesUnderAgreement (sha/SharesUnderAgreement.sol)", function () {
     });
   });
 
+  describe("Veto thresholds", function () {
+    // 100 wrapped in total, so one share is 1%
+    beforeEach(async () => {
+      await base.connect(owner).mintAndWrap(signer1, sharesUnderAgreement, 33n);
+      await base.connect(owner).mintAndWrap(signer2, sharesUnderAgreement, 10n);
+      await base.connect(owner).mintAndWrap(signer3, sharesUnderAgreement, 57n);
+      await setBalance(await signer3.getAddress(), ethers.parseEther("3"));
+    });
+
+    async function makeOffer() {
+      await sharesUnderAgreement.connect(signer3).offerAcquisition(ZCHF_ADDRESS, 1n, "tender", { value: DRAG_FEE });
+    }
+
+    it("defaults to 33% for the drag-along and 10% for modifications", async () => {
+      expect(await sharesUnderAgreement.dragAlongVetoBips()).to.equal(3300n);
+      expect(await sharesUnderAgreement.modificationVetoBips()).to.equal(1000n);
+      await expect(sharesUnderAgreement.deploymentTransaction()).to.emit(sharesUnderAgreement, "DragAlongVetoBipsSet").withArgs(3300n);
+      await expect(sharesUnderAgreement.deploymentTransaction()).to.emit(sharesUnderAgreement, "ModificationVetoBipsSet").withArgs(1000n);
+    });
+
+    it("lets only the owner set them, each on its own", async () => {
+      await expect(sharesUnderAgreement.connect(signer3).setDragAlongVetoBips(0)).to.be.revertedWithCustomError(sharesUnderAgreement, "Ownable_NotOwner");
+      await expect(sharesUnderAgreement.connect(signer3).setModificationVetoBips(0)).to.be.revertedWithCustomError(sharesUnderAgreement, "Ownable_NotOwner");
+
+      await expect(sharesUnderAgreement.connect(owner).setDragAlongVetoBips(5000)).to.emit(sharesUnderAgreement, "DragAlongVetoBipsSet").withArgs(5000n);
+      expect(await sharesUnderAgreement.dragAlongVetoBips()).to.equal(5000n);
+      expect(await sharesUnderAgreement.modificationVetoBips()).to.equal(1000n);
+
+      await expect(sharesUnderAgreement.connect(owner).setModificationVetoBips(2000)).to.emit(sharesUnderAgreement, "ModificationVetoBipsSet").withArgs(2000n);
+      expect(await sharesUnderAgreement.dragAlongVetoBips()).to.equal(5000n);
+      expect(await sharesUnderAgreement.modificationVetoBips()).to.equal(2000n);
+    });
+
+    it("requires more than 33% to cancel an offer", async () => {
+      await makeOffer();
+      await expect(sharesUnderAgreement.connect(signer1).cancelOffer("no")).to.be.revertedWithCustomError(sharesUnderAgreement, "CannotCancel");
+      await sharesUnderAgreement.connect(signer3).transfer(signer1, 1n);
+      await sharesUnderAgreement.connect(signer1).cancelOffer("no");
+      expect((await sharesUnderAgreement.latestOffer()).buyer).to.equal(ethers.ZeroAddress);
+    });
+
+    it("requires more than 10% to propose and cancel a modification", async () => {
+      await expect(sharesUnderAgreement.connect(signer2).proposeTermination()).to.be.revertedWithCustomError(sharesUnderAgreement, "NotQualified");
+      await sharesUnderAgreement.connect(owner).proposeTermination();
+      await expect(sharesUnderAgreement.connect(signer2).cancelMigration()).to.be.revertedWithCustomError(sharesUnderAgreement, "NotQualified");
+      await sharesUnderAgreement.connect(signer3).transfer(signer2, 1n);
+      await sharesUnderAgreement.connect(signer2).cancelMigration();
+      await sharesUnderAgreement.connect(signer2).proposeTermination();
+      expect((await sharesUnderAgreement.migration()).timestamp).to.be.greaterThan(0n);
+    });
+
+    it("applies a change to a pending offer and a pending modification", async () => {
+      await makeOffer();
+      await sharesUnderAgreement.connect(owner).proposeTermination();
+      expect(await sharesUnderAgreement.canCancelOffer(signer2)).to.equal(false);
+      expect(await sharesUnderAgreement.isQualified(signer1)).to.equal(true);
+
+      await sharesUnderAgreement.connect(owner).setDragAlongVetoBips(900);
+      await sharesUnderAgreement.connect(owner).setModificationVetoBips(3300);
+      expect(await sharesUnderAgreement.canCancelOffer(signer2)).to.equal(true);
+      expect(await sharesUnderAgreement.isQualified(signer1)).to.equal(false);
+    });
+
+    it("leaves the veto to the issuer at 100%", async () => {
+      await sharesUnderAgreement.connect(signer1).transfer(signer2, 33n);
+      await sharesUnderAgreement.connect(signer3).transfer(signer2, 57n); // signer2 holds the whole supply
+      await sharesUnderAgreement.connect(owner).setDragAlongVetoBips(10000);
+      await sharesUnderAgreement.connect(owner).setModificationVetoBips(10000);
+      await makeOffer();
+      expect(await sharesUnderAgreement.canCancelOffer(signer2)).to.equal(false);
+      expect(await sharesUnderAgreement.isQualified(signer2)).to.equal(false);
+      expect(await sharesUnderAgreement.canCancelOffer(signer3)).to.equal(true); // the buyer
+      expect(await sharesUnderAgreement.canCancelOffer(owner)).to.equal(true);
+      expect(await sharesUnderAgreement.isQualified(owner)).to.equal(true);
+    });
+  });
+
   describe("DragAlong (acquisition)", function () {
     let currency: Contract;
     const buyer = signer3;
