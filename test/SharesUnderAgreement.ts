@@ -146,10 +146,10 @@ describe("SharesUnderAgreement (sha/SharesUnderAgreement.sol)", function () {
       await sharesUnderAgreement.connect(signer3).offerAcquisition(ZCHF_ADDRESS, 1n, "tender", { value: DRAG_FEE });
     }
 
-    it("defaults to 33% for the drag-along and 10% for modifications", async () => {
-      expect(await sharesUnderAgreement.dragAlongVetoBips()).to.equal(3300n);
+    it("defaults to 10% for the drag-along and for modifications", async () => {
+      expect(await sharesUnderAgreement.dragAlongVetoBips()).to.equal(1000n);
       expect(await sharesUnderAgreement.modificationVetoBips()).to.equal(1000n);
-      await expect(sharesUnderAgreement.deploymentTransaction()).to.emit(sharesUnderAgreement, "DragAlongVetoBipsSet").withArgs(3300n);
+      await expect(sharesUnderAgreement.deploymentTransaction()).to.emit(sharesUnderAgreement, "DragAlongVetoBipsSet").withArgs(1000n);
       await expect(sharesUnderAgreement.deploymentTransaction()).to.emit(sharesUnderAgreement, "ModificationVetoBipsSet").withArgs(1000n);
     });
 
@@ -166,11 +166,11 @@ describe("SharesUnderAgreement (sha/SharesUnderAgreement.sol)", function () {
       expect(await sharesUnderAgreement.modificationVetoBips()).to.equal(2000n);
     });
 
-    it("requires more than 33% to cancel an offer", async () => {
+    it("requires more than 10% to cancel an offer", async () => {
       await makeOffer();
-      await expect(sharesUnderAgreement.connect(signer1).cancelOffer("no")).to.be.revertedWithCustomError(sharesUnderAgreement, "CannotCancel");
-      await sharesUnderAgreement.connect(signer3).transfer(signer1, 1n);
-      await sharesUnderAgreement.connect(signer1).cancelOffer("no");
+      await expect(sharesUnderAgreement.connect(signer2).cancelOffer("no")).to.be.revertedWithCustomError(sharesUnderAgreement, "CannotCancel");
+      await sharesUnderAgreement.connect(signer3).transfer(signer2, 1n);
+      await sharesUnderAgreement.connect(signer2).cancelOffer("no");
       expect((await sharesUnderAgreement.latestOffer()).buyer).to.equal(ethers.ZeroAddress);
     });
 

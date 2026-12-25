@@ -24,7 +24,7 @@ The proposal follows the same pattern as a recovery, with one important differen
 
 ## Drag-Along
 
-The drag-along clause lets a buyer acquire all wrapped shares once the agreed conditions are met, forcing minority holders to sell at the same price. The on-chain process is veto-based: a buyer publishes a binding offer, and if neither the issuer nor any holder above the veto threshold (33% by default) denies it within 20 days, anyone can execute it. Execution pays the holders, hands all shares to the buyer, and terminates the agreement. The full mechanism is documented in [dragalong.md](dragalong.md).
+The drag-along clause lets a buyer acquire all wrapped shares once the agreed conditions are met, forcing minority holders to sell at the same price. The on-chain process is veto-based: a buyer publishes a binding offer, and if neither the issuer nor any holder above the veto threshold (10% by default) denies it within 20 days, anyone can execute it. Execution pays the holders, hands all shares to the buyer, and terminates the agreement. The full mechanism is documented in [dragalong.md](dragalong.md).
 
 ## Migration, Termination and Cancellation
 
@@ -36,7 +36,7 @@ Each threshold is a value in basis points that the issuer manages:
 
 | Value | Default | Setter | A holder above it can |
 |---|---|---|---|
-| `dragAlongVetoBips` | 3300 (33%) | `setDragAlongVetoBips(bips)` | cancel an acquisition offer |
+| `dragAlongVetoBips` | 1000 (10%) | `setDragAlongVetoBips(bips)` | cancel an acquisition offer |
 | `modificationVetoBips` | 1000 (10%) | `setModificationVetoBips(bips)` | propose a migration or termination, and cancel any pending proposal |
 
 The contract sets no limits, and a change takes effect immediately, also for a pending offer or proposal. Each change emits `DragAlongVetoBipsSet` or `ModificationVetoBipsSet` with the new value; the deployment emits both with the defaults. At 10000 no holder is above the threshold and only the issuer can veto. At 0 every holder can. The thresholds are therefore no protection against the issuer; what holders are entitled to is defined in the shareholder agreement. They are veto thresholds, not approval quorums: an agreement that requires 75% approval corresponds to a veto of 25%.

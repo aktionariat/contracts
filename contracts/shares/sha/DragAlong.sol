@@ -33,7 +33,7 @@ abstract contract DragAlong is Wrapping, DeterrenceFee {
 
     Offer public latestOffer;
 
-    uint16 public dragAlongVetoBips = 3300; // a holder of more than this share of the wrapped tokens can cancel an offer
+    uint16 public dragAlongVetoBips = 1000; // a holder of more than this share of the wrapped tokens can cancel an offer
 
     error NoOfferFound();
     error OfferPending();
