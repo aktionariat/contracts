@@ -25,4 +25,4 @@ The contract verifies that the base currency received matches `getBuyPrice` exac
 
 ## Administration
 
-The issuer can withdraw accumulated proceeds with `withdraw`, and move the entire inventory and balance to a successor contract with `migrate` (which also disables buying). The `PaymentHub` additionally exposes `multiPay`, a convenience method to pay many recipients in one transaction, for example to distribute a dividend.
+The issuer can withdraw accumulated proceeds with `withdraw`, and move the entire inventory and balance to a successor contract with `migrate` (which also disables buying). The `PaymentHub` additionally exposes `multiPay`, a convenience method to pay many recipients in one transaction, for example to distribute a dividend. The hub's owner can disable the hub with `setEnabled(false)`, which stops all payments through it, `multiPay` included, for every Direct Investment contract at once; owner-settled orders are unaffected.

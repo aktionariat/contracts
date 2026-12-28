@@ -216,6 +216,40 @@ describe("DirectInvestment (investment/DirectInvestment.sol)", function () {
     });
   });
 
+  describe("PaymentHub.setEnabled", function () {
+    it("is enabled after deployment", async () => {
+      expect(await hub.enabled()).to.equal(true);
+    });
+
+    it("is owner-only", async () => {
+      await expect(hub.connect(signer1).setEnabled(false)).to.be.revertedWithCustomError(hub, "Ownable_NotOwner");
+      await expect(hub.connect(owner).setEnabled(false)).to.emit(hub, "EnabledSet").withArgs(false);
+      expect(await hub.enabled()).to.equal(false);
+    });
+
+    it("blocks every payment function while disabled", async () => {
+      await hub.connect(owner).setEnabled(false);
+      await expect(hub.connect(signer1).payFromBaseCurrencyAndNotify(di, 5n, 0n, "0x"))
+        .to.be.revertedWithCustomError(hub, "PaymentHub_Disabled");
+      await expect(hub.connect(signer1).payFromOtherCurrencyAndNotify(di, 5n, base, 0n, "0x", 0n, "0x"))
+        .to.be.revertedWithCustomError(hub, "PaymentHub_Disabled");
+      await expect(hub.connect(signer1).payFromEtherAndNotify(di, 5n, "0x", 0n, "0x", { value: 1n }))
+        .to.be.revertedWithCustomError(hub, "PaymentHub_Disabled");
+      await expect(hub.connect(signer1).multiPay(base, [signer2], [10n]))
+        .to.be.revertedWithCustomError(hub, "PaymentHub_Disabled");
+    });
+
+    it("works again after being re-enabled", async () => {
+      await hub.connect(owner).setEnabled(false);
+      await expect(hub.connect(owner).setEnabled(true)).to.emit(hub, "EnabledSet").withArgs(true);
+      const buyPrice = await di.getBuyPrice(5n);
+      await setZCHFBalance(await signer1.getAddress(), buyPrice);
+      await base.connect(signer1).approve(hub, buyPrice);
+      await hub.connect(signer1).payFromBaseCurrencyAndNotify(di, 5n, buyPrice, "0x");
+      expect(await token.balanceOf(signer1)).to.equal(5n);
+    });
+  });
+
   describe("processIncoming exact-payment guard (the relocated price-bug fix)", function () {
     let diHubbed: Contract;
     beforeEach(async () => {

@@ -36,8 +36,9 @@ contract PaymentHub is Ownable {
     // Version 12: Cleanup and rewrite for DirectInvestment v10. Remove handling ETH refunds.
     // Version 13: forceApprove for tokens like USDT, multiPay checks array lengths
     // Version 14: Uniswap Universal Router and QuoterV2, caller-supplied deadline, ETH change returned as ETH, maxPrice for base currency buys
+    // Version 15: Owner can disable all payments
 
-    uint256 public constant VERSION = 14;
+    uint256 public constant VERSION = 15;
 
     // Universal Router commands and its "the router itself" recipient sentinel.
     bytes1 private constant V3_SWAP_EXACT_OUT = 0x01;
@@ -50,6 +51,11 @@ contract PaymentHub is Ownable {
     IUniversalRouter private immutable router;
     IERC20 private immutable weth;
 
+    bool public enabled = true;
+
+    event EnabledSet(bool enabled);
+
+    error PaymentHub_Disabled();
     error PaymentHub_InvalidAmount();
     error PaymentHub_PriceExceedsMaximum(uint256 price, uint256 maxPrice);
     error PaymentHub_ArrayLengthMismatch();
@@ -78,7 +84,7 @@ contract PaymentHub is Ownable {
 
     /// @notice Buy `amountShares` by paying directly in the base currency. Reverts if the total price exceeds `maxPrice`.
     /// @dev Caller must have approved this contract for the base currency.
-    function payFromBaseCurrencyAndNotify(IDirectInvestment directInvestment, uint256 amountShares, uint256 maxPrice, bytes calldata ref) public {
+    function payFromBaseCurrencyAndNotify(IDirectInvestment directInvestment, uint256 amountShares, uint256 maxPrice, bytes calldata ref) public whenEnabled {
         require(amountShares > 0, PaymentHub_InvalidAmount());
 
         uint256 priceInBaseCurrency = directInvestment.getBuyPrice(amountShares);
@@ -90,7 +96,7 @@ contract PaymentHub is Ownable {
 
     /// @notice Buy `amountShares` by paying in any ERC20, swapped to base via Uniswap. Reverts after `deadline`.
     /// @dev Caller must have approved this contract for `amountInMaximum` of `paymentCurrency`. Unused remainder is returned.
-    function payFromOtherCurrencyAndNotify(IDirectInvestment directInvestment, uint256 amountShares, IERC20 paymentCurrency, uint256 amountInMaximum, bytes calldata path, uint256 deadline, bytes calldata ref) public {
+    function payFromOtherCurrencyAndNotify(IDirectInvestment directInvestment, uint256 amountShares, IERC20 paymentCurrency, uint256 amountInMaximum, bytes calldata path, uint256 deadline, bytes calldata ref) public whenEnabled {
         require(amountShares > 0, PaymentHub_InvalidAmount());
 
         checkPath(directInvestment, paymentCurrency, path);
@@ -108,7 +114,7 @@ contract PaymentHub is Ownable {
 
     /// @notice Buy `amountShares` by paying in ETH, wrapped to WETH and swapped to base via Uniswap. Reverts after `deadline`.
     /// @dev Unused ETH is returned as ETH; a caller that cannot receive ETH must pay in WETH instead.
-    function payFromEtherAndNotify(IDirectInvestment directInvestment, uint256 amountShares, bytes calldata path, uint256 deadline, bytes calldata ref) public payable {
+    function payFromEtherAndNotify(IDirectInvestment directInvestment, uint256 amountShares, bytes calldata path, uint256 deadline, bytes calldata ref) public payable whenEnabled {
         require(amountShares > 0, PaymentHub_InvalidAmount());
 
         checkPath(directInvestment, weth, path);
@@ -151,13 +157,24 @@ contract PaymentHub is Ownable {
         return abi.encode(payer, 0);
     }
 
+    /// @notice Enable or disable all payments through the hub, multiPay included.
+    function setEnabled(bool _enabled) external onlyOwner {
+        enabled = _enabled;
+        emit EnabledSet(_enabled);
+    }
+
+    modifier whenEnabled() {
+        require(enabled, PaymentHub_Disabled());
+        _;
+    }
+
     /// @notice Owner rescue for tokens accidentally sent to the hub.
     function withdrawToken(IERC20 tokenAddress, address to, uint256 amount) external onlyOwner {
         tokenAddress.safeTransfer(to, amount);
     }
 
     /// @notice Pay multiple recipients in one tx, e.g. for dividends. Unrelated to share purchases.
-    function multiPay(IERC20 token, address[] calldata recipients, uint256[] calldata amounts) public {
+    function multiPay(IERC20 token, address[] calldata recipients, uint256[] calldata amounts) public whenEnabled {
         require(recipients.length == amounts.length, PaymentHub_ArrayLengthMismatch());
         for (uint i=0; i<recipients.length; i++) {
             IERC20(token).safeTransferFrom(msg.sender, recipients[i], amounts[i]);
