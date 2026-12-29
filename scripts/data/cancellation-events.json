@@ -1,0 +1,484 @@
+{
+  "description": "SIMULATED events of the cancellation of AKS and DAKS on a fork of mainnet. None of this happened on the real chain.",
+  "chainId": 1,
+  "forkBlock": 26733726,
+  "contracts": {
+    "AKS": "0xcB58EC733Ab0d96216B048bf7C3209d6c184D7c3",
+    "DAKS": "0x6f38e0f1a73c96cB3f42598613EA3474F09cB200",
+    "ERC20Cancelled": "0x0f3563c696f734683bc0ea306B1944E3d5A99100"
+  },
+  "supplyBefore": "1500000",
+  "collected": "1291360",
+  "participants": [
+    {
+      "address": "0x7497493f6259E2b34d2b8daBbFdE5A85870c88FB",
+      "balance": "1291360"
+    }
+  ],
+  "preparation": [
+    {
+      "step": "Issuer tokenizes additional shares as DAKS",
+      "hash": "0xc1dce47546cde37d9124e6aee6fb67bdac8446dc25284a8869598427ce2a1305",
+      "from": "0x4fd9dba1d53b7e6cc933a2fdd12b1c012a0654f6",
+      "to": "0xcb58ec733ab0d96216b048bf7c3209d6c184d7c3",
+      "blockNumber": 26733728,
+      "timestamp": 1798520161,
+      "logs": [
+        {
+          "address": "0xcb58ec733ab0d96216b048bf7c3209d6c184d7c3",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x0000000000000000000000006f38e0f1a73c96cb3f42598613ea3474f09cb200"
+          ],
+          "data": "0x00000000000000000000000000000000000000000000000000000000000aae60",
+          "transactionHash": "0xc1dce47546cde37d9124e6aee6fb67bdac8446dc25284a8869598427ce2a1305",
+          "blockHash": "0x8332f70ba70d563fc3115d7a83f39f8b9c36e30840c551a5dc82b97c9fc00ebd",
+          "blockNumber": "0x197eca0",
+          "blockTimestamp": "0x6b333d61",
+          "logIndex": "0x0",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "AKS",
+            "event": "Transfer",
+            "args": {
+              "from": "0x0000000000000000000000000000000000000000",
+              "to": "0x6f38e0f1a73c96cB3f42598613EA3474F09cB200",
+              "value": "700000"
+            }
+          }
+        },
+        {
+          "address": "0x6f38e0f1a73c96cb3f42598613ea3474f09cb200",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x0000000000000000000000007497493f6259e2b34d2b8dabbfde5a85870c88fb"
+          ],
+          "data": "0x00000000000000000000000000000000000000000000000000000000000aae60",
+          "transactionHash": "0xc1dce47546cde37d9124e6aee6fb67bdac8446dc25284a8869598427ce2a1305",
+          "blockHash": "0x8332f70ba70d563fc3115d7a83f39f8b9c36e30840c551a5dc82b97c9fc00ebd",
+          "blockNumber": "0x197eca0",
+          "blockTimestamp": "0x6b333d61",
+          "logIndex": "0x1",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "DAKS",
+            "event": "Transfer",
+            "args": {
+              "from": "0x0000000000000000000000000000000000000000",
+              "to": "0x7497493f6259E2b34d2b8daBbFdE5A85870c88FB",
+              "value": "700000"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "transactions": [
+    {
+      "step": "Deploy ERC20Cancelled",
+      "hash": "0x08102b1d58d929aec50ec76d2c8853981f69cdae329b84de94cef8c7f926802f",
+      "from": "0x9141e6ba33e1912ac3fb93160a2874e83beceace",
+      "to": null,
+      "blockNumber": 26733730,
+      "timestamp": 1798520163,
+      "logs": []
+    },
+    {
+      "step": "Participant approves ERC20Cancelled",
+      "hash": "0x6462c628f8c0116de756a330ab119fa799c85b77a33942d398541f36efa9cc0c",
+      "from": "0x7497493f6259e2b34d2b8dabbfde5a85870c88fb",
+      "to": "0x6f38e0f1a73c96cb3f42598613ea3474f09cb200",
+      "blockNumber": 26733732,
+      "timestamp": 1798520165,
+      "logs": [
+        {
+          "address": "0x6f38e0f1a73c96cb3f42598613ea3474f09cb200",
+          "topics": [
+            "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+            "0x0000000000000000000000007497493f6259e2b34d2b8dabbfde5a85870c88fb",
+            "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000000013b460",
+          "transactionHash": "0x6462c628f8c0116de756a330ab119fa799c85b77a33942d398541f36efa9cc0c",
+          "blockHash": "0xa14435d9aa1ce10578d2cb381ee9c3acc40ff24cdecee2b9119680a7f509ab13",
+          "blockNumber": "0x197eca4",
+          "blockTimestamp": "0x6b333d65",
+          "logIndex": "0x0",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "DAKS",
+            "event": "Approval",
+            "args": {
+              "owner": "0x7497493f6259E2b34d2b8daBbFdE5A85870c88FB",
+              "spender": "0x0f3563c696f734683bc0ea306B1944E3d5A99100",
+              "value": "1291360"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": "Issuer transfers ownership of AKS to ERC20Cancelled",
+      "hash": "0x5afe7272771e8563a1451d67e208f7546c6f8e87ba4a13db45da282ff636c04d",
+      "from": "0x4fd9dba1d53b7e6cc933a2fdd12b1c012a0654f6",
+      "to": "0xcb58ec733ab0d96216b048bf7c3209d6c184d7c3",
+      "blockNumber": 26733733,
+      "timestamp": 1798520166,
+      "logs": [
+        {
+          "address": "0xcb58ec733ab0d96216b048bf7c3209d6c184d7c3",
+          "topics": [
+            "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0",
+            "0x0000000000000000000000004fd9dba1d53b7e6cc933a2fdd12b1c012a0654f6",
+            "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100"
+          ],
+          "data": "0x",
+          "transactionHash": "0x5afe7272771e8563a1451d67e208f7546c6f8e87ba4a13db45da282ff636c04d",
+          "blockHash": "0xd56f6fe9d98ada8aa93e0d983a2508d607121ce51df98d85b555cbc9244a6506",
+          "blockNumber": "0x197eca5",
+          "blockTimestamp": "0x6b333d66",
+          "logIndex": "0x0",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "AKS",
+            "event": "OwnershipTransferred",
+            "args": {
+              "previousOwner": "0x4Fd9DbA1d53B7E6cC933a2Fdd12B1c012a0654F6",
+              "newOwner": "0x0f3563c696f734683bc0ea306B1944E3d5A99100"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": "Issuer calls cancelOldTokens",
+      "hash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+      "from": "0x4fd9dba1d53b7e6cc933a2fdd12b1c012a0654f6",
+      "to": "0x0f3563c696f734683bc0ea306b1944e3d5a99100",
+      "blockNumber": 26733734,
+      "timestamp": 1798520168,
+      "logs": [
+        {
+          "address": "0x6f38e0f1a73c96cb3f42598613ea3474f09cb200",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000007497493f6259e2b34d2b8dabbfde5a85870c88fb",
+            "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000000013b460",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0x0",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "DAKS",
+            "event": "Transfer",
+            "args": {
+              "from": "0x7497493f6259E2b34d2b8daBbFdE5A85870c88FB",
+              "to": "0x0f3563c696f734683bc0ea306B1944E3d5A99100",
+              "value": "1291360"
+            }
+          }
+        },
+        {
+          "address": "0x6f38e0f1a73c96cb3f42598613ea3474f09cb200",
+          "topics": [
+            "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+            "0x0000000000000000000000007497493f6259e2b34d2b8dabbfde5a85870c88fb",
+            "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100"
+          ],
+          "data": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0x1",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "DAKS",
+            "event": "Approval",
+            "args": {
+              "owner": "0x7497493f6259E2b34d2b8daBbFdE5A85870c88FB",
+              "spender": "0x0f3563c696f734683bc0ea306B1944E3d5A99100",
+              "value": "0"
+            }
+          }
+        },
+        {
+          "address": "0x0f3563c696f734683bc0ea306b1944e3d5a99100",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x0000000000000000000000006f38e0f1a73c96cb3f42598613ea3474f09cb200"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000000016e360",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0x2",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "ERC20Cancelled",
+            "event": "Transfer",
+            "args": {
+              "from": "0x0000000000000000000000000000000000000000",
+              "to": "0x6f38e0f1a73c96cB3f42598613EA3474F09cB200",
+              "value": "1500000"
+            }
+          }
+        },
+        {
+          "address": "0xcb58ec733ab0d96216b048bf7c3209d6c184d7c3",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000006f38e0f1a73c96cb3f42598613ea3474f09cb200",
+            "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000000016e360",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0x3",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "AKS",
+            "event": "Transfer",
+            "args": {
+              "from": "0x6f38e0f1a73c96cB3f42598613EA3474F09cB200",
+              "to": "0x0f3563c696f734683bc0ea306B1944E3d5A99100",
+              "value": "1500000"
+            }
+          }
+        },
+        {
+          "address": "0x6f38e0f1a73c96cb3f42598613ea3474f09cb200",
+          "topics": [
+            "0x3b6b79a09e9fd230e8591b65c97236bf7df7a604edf733db0658e66b0e6eb2a9"
+          ],
+          "data": "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0x4",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "DAKS",
+            "event": "MigrationSucceeded",
+            "args": {
+              "newContractAddress": "0x0f3563c696f734683bc0ea306B1944E3d5A99100"
+            }
+          }
+        },
+        {
+          "address": "0x0f3563c696f734683bc0ea306b1944e3d5a99100",
+          "topics": [
+            "0x79a7dccf8e5a5edecc0bd8a1cb0e9b790ffb0c4d6c1d08e9207eeec10a41e8cd"
+          ],
+          "data": "0x0000000000000000000000006f38e0f1a73c96cb3f42598613ea3474f09cb200000000000000000000000000cb58ec733ab0d96216b048bf7c3209d6c184d7c3000000000000000000000000cfc7a2c27031904059296f75920353eae751d6f8",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0x5",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "ERC20Cancelled",
+            "event": "Cancellation",
+            "args": {
+              "token": "0x6f38e0f1a73c96cB3f42598613EA3474F09cB200",
+              "base": "0xcB58EC733Ab0d96216B048bf7C3209d6c184D7c3",
+              "successor": "0xcfC7a2c27031904059296F75920353EAE751D6F8"
+            }
+          }
+        },
+        {
+          "address": "0x6f38e0f1a73c96cb3f42598613ea3474f09cb200",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100",
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000000013b460",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0x6",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "DAKS",
+            "event": "Transfer",
+            "args": {
+              "from": "0x0f3563c696f734683bc0ea306B1944E3d5A99100",
+              "to": "0x0000000000000000000000000000000000000000",
+              "value": "1291360"
+            }
+          }
+        },
+        {
+          "address": "0x0f3563c696f734683bc0ea306b1944e3d5a99100",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000006f38e0f1a73c96cb3f42598613ea3474f09cb200",
+            "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000000013b460",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0x7",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "ERC20Cancelled",
+            "event": "Transfer",
+            "args": {
+              "from": "0x6f38e0f1a73c96cB3f42598613EA3474F09cB200",
+              "to": "0x0f3563c696f734683bc0ea306B1944E3d5A99100",
+              "value": "1291360"
+            }
+          }
+        },
+        {
+          "address": "0x0f3563c696f734683bc0ea306b1944e3d5a99100",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100",
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000000013b460",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0x8",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "ERC20Cancelled",
+            "event": "Transfer",
+            "args": {
+              "from": "0x0f3563c696f734683bc0ea306B1944E3d5A99100",
+              "to": "0x0000000000000000000000000000000000000000",
+              "value": "1291360"
+            }
+          }
+        },
+        {
+          "address": "0xcb58ec733ab0d96216b048bf7c3209d6c184d7c3",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100",
+            "0x000000000000000000000000cb58ec733ab0d96216b048bf7c3209d6c184d7c3"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000000016e360",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0x9",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "AKS",
+            "event": "Transfer",
+            "args": {
+              "from": "0x0f3563c696f734683bc0ea306B1944E3d5A99100",
+              "to": "0xcB58EC733Ab0d96216B048bf7C3209d6c184D7c3",
+              "value": "1500000"
+            }
+          }
+        },
+        {
+          "address": "0xcb58ec733ab0d96216b048bf7c3209d6c184d7c3",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000cb58ec733ab0d96216b048bf7c3209d6c184d7c3",
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000000016e360",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0xa",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "AKS",
+            "event": "Transfer",
+            "args": {
+              "from": "0xcB58EC733Ab0d96216B048bf7C3209d6c184D7c3",
+              "to": "0x0000000000000000000000000000000000000000",
+              "value": "1500000"
+            }
+          }
+        },
+        {
+          "address": "0xcb58ec733ab0d96216b048bf7c3209d6c184d7c3",
+          "topics": [
+            "0x07ce702fc13ca0620c174dab22996a6d5fd9e7accb663555a4e85323692706ba"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000d3414b5320616e642044414b532068617665206265656e2063616e63656c6c65642e205468657920617265207265706c6163656420627920746865206e657720736861726520746f6b656e2030783466663930373862423143383533373434323143396130304638334335364164313265383139664420616e6420746865206e657720746f6b656e20756e64657220746865207368617265686f6c6465722061677265656d656e74203078636643376132633237303331393034303539323936463735393230333533454145373531443646382e00000000000000000000000000",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0xb",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "AKS",
+            "event": "Announcement",
+            "args": {
+              "message": "AKS and DAKS have been cancelled. They are replaced by the new share token 0x4ff9078bB1C85374421C9a00F83C56Ad12e819fD and the new token under the shareholder agreement 0xcfC7a2c27031904059296F75920353EAE751D6F8."
+            }
+          }
+        },
+        {
+          "address": "0xcb58ec733ab0d96216b048bf7c3209d6c184d7c3",
+          "topics": [
+            "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0",
+            "0x0000000000000000000000000f3563c696f734683bc0ea306b1944e3d5a99100",
+            "0x0000000000000000000000004fd9dba1d53b7e6cc933a2fdd12b1c012a0654f6"
+          ],
+          "data": "0x",
+          "transactionHash": "0x521686fc2df02e33ae5f418cc37d1d5b08ac7e23090dd7b0a7f3b7769d8c6e39",
+          "blockHash": "0x45d25aca642e86b628895ea014b26ab612a2e96a232b7948d2117c1ee9aa3d24",
+          "blockNumber": "0x197eca6",
+          "blockTimestamp": "0x6b333d68",
+          "logIndex": "0xc",
+          "transactionIndex": "0x0",
+          "removed": false,
+          "decoded": {
+            "contract": "AKS",
+            "event": "OwnershipTransferred",
+            "args": {
+              "previousOwner": "0x0f3563c696f734683bc0ea306B1944E3d5A99100",
+              "newOwner": "0x4Fd9DbA1d53B7E6cC933a2Fdd12B1c012a0654F6"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
