@@ -15,7 +15,7 @@ On Ethereum mainnet:
 | Contract | Address |
 |---|---|
 | AktionariatFactory | [0xfECa461e385c8fd2db5407d711519b033b3553B5](https://etherscan.io/address/0xfECa461e385c8fd2db5407d711519b033b3553B5#code) |
-| PaymentHub | [0x12Bb9D5E0ec17DE004F8701385f0d0b757cE3ceE](https://etherscan.io/address/0x12Bb9D5E0ec17DE004F8701385f0d0b757cE3ceE#code) |
+| PaymentHub | [0x72ea995D171D117917fE28472ef4690502fDc007](https://etherscan.io/address/0x72ea995D171D117917fE28472ef4690502fDc007#code) |
 | SharesFactory | [0x9035E0fe56706f8Bb20ae9aFaadBf11D2de79190](https://etherscan.io/address/0x9035E0fe56706f8Bb20ae9aFaadBf11D2de79190#code) |
 | SharesUnderAgreementFactory | [0x13f9021b0b6bb0f00900A0Ca658B0b7bf9615d8A](https://etherscan.io/address/0x13f9021b0b6bb0f00900A0Ca658B0b7bf9615d8A#code) |
 | DirectInvestmentFactory | [0xDF36E256143e1E1Ed33f039134B013e38651ebc0](https://etherscan.io/address/0xDF36E256143e1E1Ed33f039134B013e38651ebc0#code) |
