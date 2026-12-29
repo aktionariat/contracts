@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import { Contract } from "ethers";
-import { ethers, owner, signer1, signer2, signer3 } from "./TestBase.ts";
+import { ethers, provider, owner, signer1, signer2, signer3 } from "./TestBase.ts";
 import { setZCHFBalance } from "../scripts/helpers/setBalance.ts";
 import { UNISWAP_QUOTER_V2, UNISWAP_UNIVERSAL_ROUTER, ZCHF_ADDRESS } from "./Fixtures.ts";
 
@@ -36,6 +36,19 @@ async function deployDirectInvestment(token: Contract, base: Contract, paymentHu
   const di = await DI.deploy(token, PRICE, INCREMENT, base, owner, paymentHub);
   await di.waitForDeployment();
   return di as unknown as Contract;
+}
+
+// Plants a fake token that answers every call by calling `target` with `payload`: it returns true if that call
+// succeeds and bubbles the revert if it fails. Hand-assembled runtime bytecode, since the repo has no test contracts:
+//   codecopy(0, 0x39, len); ok = call(gas, target, 0, 0, len, 0, 0); returndatacopy(0, 0, returndatasize)
+//   if (!ok) revert(0, returndatasize); mstore(0, 1); return(0, 32)
+async function plantReentrantToken(target: string, payload: string): Promise<string> {
+  const address = "0x000000000000000000000000000000000000bEEF";
+  const len = ethers.toBeHex(ethers.dataLength(payload), 2).slice(2);
+  const code = "0x61" + len + "6100395f39" + "5f5f61" + len + "5f5f73" + target.slice(2) + "5af1"
+    + "3d5f5f3e" + "603057" + "3d5ffd" + "5b60015f5260205ff3" + payload.slice(2);
+  await provider.request({ method: "hardhat_setCode", params: [address, code] });
+  return address;
 }
 
 // Reference implementation of the arithmetic series price, to cross-check getBuyPrice.
@@ -247,6 +260,31 @@ describe("DirectInvestment (investment/DirectInvestment.sol)", function () {
       await base.connect(signer1).approve(hub, buyPrice);
       await hub.connect(signer1).payFromBaseCurrencyAndNotify(di, 5n, buyPrice, "0x");
       expect(await token.balanceOf(signer1)).to.equal(5n);
+    });
+  });
+
+  describe("PaymentHub reentrancy lock", function () {
+    it("blocks every payment function while a payment is running", async () => {
+      const diAddress = await di.getAddress();
+      const payloads = [
+        hub.interface.encodeFunctionData("payFromBaseCurrencyAndNotify", [diAddress, 5n, 0n, "0x"]),
+        hub.interface.encodeFunctionData("payFromOtherCurrencyAndNotify", [diAddress, 5n, ZCHF_ADDRESS, 0n, "0x", 0n, "0x"]),
+        hub.interface.encodeFunctionData("payFromEtherAndNotify", [diAddress, 5n, "0x", 0n, "0x"]),
+        hub.interface.encodeFunctionData("multiPay", [ZCHF_ADDRESS, [], []]),
+      ];
+      for (const payload of payloads) {
+        const evil = await plantReentrantToken(await hub.getAddress(), payload);
+        await expect(hub.connect(signer1).multiPay(evil, [signer2], [1n]))
+          .to.be.revertedWithCustomError(hub, "PaymentHub_Reentrancy");
+      }
+    });
+
+    it("blocks a purchase nested in the payment token of another purchase", async () => {
+      const nested = hub.interface.encodeFunctionData("payFromBaseCurrencyAndNotify", [await di.getAddress(), 5n, ethers.MaxUint256, "0x"]);
+      const evil = await plantReentrantToken(await hub.getAddress(), nested);
+      const path = ethers.solidityPacked(["address", "uint24", "address"], [ZCHF_ADDRESS, 500, evil]);
+      await expect(hub.connect(signer1).payFromOtherCurrencyAndNotify(di, 5n, evil, 1n, path, 0n, "0x"))
+        .to.be.revertedWithCustomError(hub, "PaymentHub_Reentrancy");
     });
   });
 

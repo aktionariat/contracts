@@ -23,7 +23,7 @@ In scope is everything under `contracts/` on `master`, and the instances of thes
 | `Shares`, `SharesUnderAgreement`, `BridgedSharesUnderAgreement` | 6 |
 | `SecondaryMarket` | 3 |
 | `DirectInvestment` | 11 |
-| `PaymentHub` | 14 |
+| `PaymentHub` | 16 |
 | `MultiSigWallet` | 11 |
 | `AktionariatFactory` | 1 |
 
